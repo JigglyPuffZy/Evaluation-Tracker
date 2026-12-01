@@ -108,7 +108,6 @@ export function TrainingRespondents({
   csfError,
 }: TrainingRespondentsProps) {
   const [openKey, setOpenKey] = useState<string | null>(null)
-  const [tab, setTab] = useState<'evaluation' | 'csf'>('evaluation')
 
   const respondents = useMemo(() => buildRespondents(rows, csfs), [rows, csfs])
   const withBoth = respondents.filter((item) => item.evaluation && item.csf).length
@@ -132,10 +131,7 @@ export function TrainingRespondents({
             <li key={item.key} className="rounded-xl border border-line/70 bg-surface/40">
               <button
                 type="button"
-                onClick={() => {
-                  setOpenKey(open ? null : item.key)
-                  setTab(item.evaluation ? 'evaluation' : 'csf')
-                }}
+                onClick={() => setOpenKey(open ? null : item.key)}
                 className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left"
                 aria-expanded={open}
               >
@@ -165,40 +161,40 @@ export function TrainingRespondents({
               </button>
 
               {open ? (
-                <div className="border-t border-line/60 p-3 sm:p-4">
-                  <div className="mb-3 flex flex-wrap gap-2" role="tablist">
-                    <TabButton
-                      active={tab === 'evaluation'}
-                      disabled={!item.evaluation}
-                      onClick={() => setTab('evaluation')}
-                    >
-                      Training evaluation
-                    </TabButton>
-                    <TabButton
-                      active={tab === 'csf'}
-                      disabled={!item.csf}
-                      onClick={() => setTab('csf')}
-                    >
-                      Customer satisfaction (CSF)
-                    </TabButton>
+                <div className="respondent-pair border-t border-line/60 p-3 sm:p-4">
+                  <div className="respondent-col">
+                    <p className="respondent-col-title">Training evaluation</p>
+                    {item.evaluation ? (
+                      <div className="respondent-form">
+                        <PublicEvaluationWizard
+                          form={asForm('training_evaluation', trainingTitle, item.evaluation)}
+                          initial={item.evaluation}
+                          readOnly
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted">This person did not answer the evaluation.</p>
+                    )}
                   </div>
-                  {tab === 'evaluation' && item.evaluation ? (
-                    <PublicEvaluationWizard
-                      form={asForm('training_evaluation', trainingTitle, item.evaluation)}
-                      initial={item.evaluation}
-                      readOnly
-                    />
-                  ) : null}
-                  {tab === 'csf' && item.csf ? (
-                    <PublicCsfWizard
-                      form={asForm('csf', trainingTitle, item.evaluation, item.csf.response.responseDate)}
-                      initial={item.csf.response}
-                      readOnly
-                    />
-                  ) : null}
-                  {(tab === 'evaluation' && !item.evaluation) || (tab === 'csf' && !item.csf) ? (
-                    <p className="text-sm text-muted">This person did not answer this form.</p>
-                  ) : null}
+                  <div className="respondent-col">
+                    <p className="respondent-col-title">Customer satisfaction (CSF)</p>
+                    {item.csf ? (
+                      <div className="respondent-form">
+                        <PublicCsfWizard
+                          form={asForm(
+                            'csf',
+                            trainingTitle,
+                            item.evaluation,
+                            item.csf.response.responseDate,
+                          )}
+                          initial={item.csf.response}
+                          readOnly
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted">This person did not answer the CSF.</p>
+                    )}
+                  </div>
                 </div>
               ) : null}
             </li>
@@ -225,35 +221,4 @@ function asForm(
     welcomeMessage: '',
     sectionConfig: {},
   }
-}
-
-function TabButton({
-  active,
-  disabled,
-  onClick,
-  children,
-}: {
-  active: boolean
-  disabled: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      disabled={disabled}
-      onClick={onClick}
-      className={[
-        'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-        active
-          ? 'bg-accent text-white'
-          : 'border border-line bg-card text-ink hover:border-accent/40',
-        disabled ? 'cursor-not-allowed opacity-40' : '',
-      ].join(' ')}
-    >
-      {children}
-    </button>
-  )
 }
