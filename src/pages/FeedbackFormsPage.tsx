@@ -4,6 +4,7 @@ import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Section } from '../components/ui/Section'
 import { PublicCsfWizard } from '../components/feedback/PublicCsfWizard'
+import { TrainingLinksPanel } from '../components/feedback/TrainingLinksPanel'
 import '../public-feedback.css'
 import { useAuth } from '../context/AuthContext'
 import { useEvaluationData } from '../context/EvaluationDataContext'
@@ -196,7 +197,19 @@ export function FeedbackFormsPage() {
       ) : null}
 
       <Section
-        title="New form"
+        title="Generate links for a training"
+        description="Type the training title once. You get an evaluation link and a CSF link that are both saved under that training, so nothing gets mixed up."
+      >
+        <TrainingLinksPanel
+          forms={forms}
+          canManage={canManage}
+          userId={user?.id}
+          onFormsCreated={(created) => setForms((current) => [...created, ...current])}
+        />
+      </Section>
+
+      <Section
+        title="General CSF or other forms"
         description="Click Customer Satisfaction (CSF) to create the form right away, or choose Training evaluation to fill in its details."
       >
           <form onSubmit={handleCreate} className="space-y-4">

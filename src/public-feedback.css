@@ -683,3 +683,41 @@
   .csf-paper-thanks { margin-top: 0.4rem; }
   .csf-table, .csf-recommend, .csf-paper-block { break-inside: avoid; }
 }
+
+/* ---- Training Evaluation Form (TOS TRN 08 04) replica ---- */
+.eval-title { font-size: 1.25rem; margin: 0 0 0.75rem; }
+.eval-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.25rem; margin-bottom: 0.75rem; }
+.eval-info .eval-wide { grid-column: 1 / -1; }
+@media (max-width: 640px) { .eval-info { grid-template-columns: 1fr; } }
+.eval-fixed { flex: 1; min-width: 0; border-bottom: 1px solid #222; padding: 0.2rem 0.15rem; }
+.eval-legend { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #222; margin: 0.4rem 0 0.8rem; text-align: center; }
+.eval-legend-cell { display: flex; flex-direction: column; padding: 0.3rem 0.2rem; border-left: 1px solid #222; font-size: 0.78rem; line-height: 1.25; }
+.eval-legend-cell:first-child { border-left: 0; }
+.eval-legend-cell b { font-size: 0.95rem; }
+.eval-part { margin-top: 1rem; }
+.eval-part-title { font-weight: 800; font-size: 0.95rem; margin-bottom: 0.35rem; }
+.eval-group-title { font-weight: 700; margin: 0.5rem 0 0.25rem; }
+.eval-table { border: 1px solid #222; }
+.eval-row { display: grid; grid-template-columns: 2rem 1fr repeat(4, 2.6rem); border-bottom: 1px solid #222; }
+.eval-row:last-child { border-bottom: 0; }
+.eval-row-no { display: flex; align-items: center; justify-content: center; border-right: 1px solid #222; font-weight: 700; }
+.eval-row-text { padding: 0.35rem 0.5rem; font-size: 0.85rem; align-self: center; }
+.eval-row-cell { display: flex; align-items: center; justify-content: center; border-left: 1px solid #222; cursor: pointer; min-height: 2.1rem; }
+.eval-row-cell:hover { background: #f4f6fb; }
+.eval-num { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid transparent; font-weight: 600; }
+.eval-num-on { border-color: #111; background: #0b2a6b; color: #fff; }
+.eval-footer { margin-top: 1.25rem; font-size: 0.72rem; line-height: 1.4; }
+
+@media print {
+  .eval-title { font-size: 14px; margin-bottom: 0.3rem; }
+  .eval-info { margin-bottom: 0.3rem; }
+  .eval-part { margin-top: 0.4rem; break-inside: avoid; }
+  .eval-group-title { margin: 0.2rem 0 0.1rem; }
+  .eval-row-text { font-size: 9.5px; padding: 0.15rem 0.3rem; }
+  .eval-row-cell { min-height: 1.3rem; }
+  .eval-row { grid-template-columns: 1.6rem 1fr repeat(4, 2.2rem); }
+  .eval-num { width: 1.2rem; height: 1.2rem; }
+  .eval-num-on { background: transparent !important; color: #000 !important; border-color: #000; }
+  .eval-legend-cell { font-size: 9px; padding: 0.15rem; }
+  .eval-footer { font-size: 8px; margin-top: 0.4rem; }
+}

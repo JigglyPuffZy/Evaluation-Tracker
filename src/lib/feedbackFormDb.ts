@@ -184,6 +184,7 @@ export function buildSubmissionPayload(row: EvaluationRow): Record<string, strin
   const payload: Record<string, string | number> = {
     evaluator_name: row.evaluator_name,
     contact_number: row.contact_number,
+    speaker: row.speaker ?? '',
     venue: row.venue,
     training_date: row.training_date,
     areas_for_improvement: row.areas_for_improvement,
@@ -241,6 +242,7 @@ export function createEmptyEvaluationDraft(form: PublicFeedbackForm): Evaluation
     id: '',
     evaluator_name: '',
     contact_number: '',
+    speaker: '',
     training_title: form.trainingTitle,
     venue: form.venue,
     training_date: form.trainingDate,
