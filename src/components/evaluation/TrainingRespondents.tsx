@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { fetchCsfResponsesForTraining, type TrainingCsfResponse } from '../../lib/feedbackFormDb'
+import { useMemo, useState } from 'react'
+import type { TrainingCsfResponse } from '../../lib/feedbackFormDb'
 import { getRowOverallAverage } from '../../lib/evaluationRow'
 import {
   CSF_CC1_OPTIONS,
@@ -109,34 +109,13 @@ function optionLabel(options: readonly { id: string; label: string }[], id: stri
 }
 
 type TrainingRespondentsProps = {
-  trainingTitle: string
   rows: EvaluationRow[]
+  csfs: TrainingCsfResponse[]
+  csfError: string
 }
 
-export function TrainingRespondents({ trainingTitle, rows }: TrainingRespondentsProps) {
-  const [csfs, setCsfs] = useState<TrainingCsfResponse[]>([])
-  const [csfError, setCsfError] = useState('')
+export function TrainingRespondents({ rows, csfs, csfError }: TrainingRespondentsProps) {
   const [openKey, setOpenKey] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setCsfError('')
-    void fetchCsfResponsesForTraining(trainingTitle)
-      .then((result) => {
-        if (!cancelled) {
-          setCsfs(result)
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setCsfs([])
-          setCsfError(error instanceof Error ? error.message : 'Could not load CSF responses.')
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [trainingTitle])
 
   const respondents = useMemo(() => buildRespondents(rows, csfs), [rows, csfs])
   const withBoth = respondents.filter((item) => item.evaluation && item.csf).length

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { DonutChart } from '../components/charts/DonutChart'
 import { PercentageBar } from '../components/charts/PercentageBar'
@@ -16,6 +16,8 @@ import { getRowOverallAverage } from '../lib/evaluationRow'
 import { Button } from '../components/ui/Button'
 import { PartVIComments } from '../components/evaluation/PartVIComments'
 import { TrainingRespondents } from '../components/evaluation/TrainingRespondents'
+import { TrainingSatisfaction } from '../components/evaluation/TrainingSatisfaction'
+import { fetchCsfResponsesForTraining, type TrainingCsfResponse } from '../lib/feedbackFormDb'
 import { PART_VI_SECTION, RATING_SCALE_MAX, type EvaluationRow } from '../types/evaluation'
 
 function computeDateStats(rows: EvaluationRow[]) {
@@ -91,6 +93,8 @@ export function ProgramDetailPage() {
   const { rows, sourceLabel, hasUploads } = useEvaluationData()
   const [reportError, setReportError] = useState('')
   const [exportingReport, setExportingReport] = useState(false)
+  const [csfs, setCsfs] = useState<TrainingCsfResponse[]>([])
+  const [csfError, setCsfError] = useState('')
 
   let trainingTitle = ''
   if (programId) {
@@ -100,6 +104,29 @@ export function ProgramDetailPage() {
       trainingTitle = programId
     }
   }
+
+  useEffect(() => {
+    if (!trainingTitle) {
+      return
+    }
+    let cancelled = false
+    setCsfError('')
+    void fetchCsfResponsesForTraining(trainingTitle)
+      .then((result) => {
+        if (!cancelled) {
+          setCsfs(result)
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setCsfs([])
+          setCsfError(error instanceof Error ? error.message : 'Could not load CSF responses.')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [trainingTitle])
 
   const trainingRows = useMemo(
     () => filterRowsByTrainingTitle(rows, trainingTitle),
@@ -362,10 +389,17 @@ export function ProgramDetailPage() {
           ) : null}
 
           <Section
+            title="Customer satisfaction (CSF)"
+            description="CSF scores from the same training link, shown next to the evaluation results."
+          >
+            <TrainingSatisfaction csfs={csfs} />
+          </Section>
+
+          <Section
             title="Respondents"
             description="Who evaluated this training. Open a person to see their evaluation and their CSF."
           >
-            <TrainingRespondents trainingTitle={trainingTitle} rows={trainingRows} />
+            <TrainingRespondents rows={trainingRows} csfs={csfs} csfError={csfError} />
           </Section>
 
           <Section
