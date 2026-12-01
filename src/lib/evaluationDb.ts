@@ -6,6 +6,9 @@ type DbEvaluation = {
   evaluator_name: string | null
   training_title: string
   contact_number: string | null
+  speaker?: string | null
+  respondent_token?: string | null
+  submitted_at?: string | null
   venue: string | null
   training_date: string
   areas_for_improvement: string | null
@@ -28,6 +31,9 @@ function mapDbRowToEvaluation(row: DbEvaluation): EvaluationRow {
     evaluator_name: row.evaluator_name ?? '',
     training_title: row.training_title,
     contact_number: row.contact_number ?? '',
+    speaker: row.speaker ?? '',
+    respondent_token: row.respondent_token ?? '',
+    submitted_at: row.submitted_at ?? '',
     venue: row.venue ?? '',
     training_date: row.training_date,
     areas_for_improvement: row.areas_for_improvement ?? '',

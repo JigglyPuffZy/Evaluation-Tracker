@@ -30,7 +30,11 @@ export function PublicEvaluationWizard({
   preview = false,
   nextSlug,
 }: PublicEvaluationWizardProps) {
-  const [draft, setDraft] = useState<EvaluationRow>(() => createEmptyEvaluationDraft(form))
+  const [draft, setDraft] = useState<EvaluationRow>(() => ({
+    ...createEmptyEvaluationDraft(form),
+    // Shared with the CSF that follows, so staff can open this person's evaluation and CSF together.
+    respondent_token: crypto.randomUUID(),
+  }))
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
@@ -96,7 +100,7 @@ export function PublicEvaluationWizard({
           {nextSlug ? (
             <div className="csf-next">
               <p className="public-form-muted">One more short form to go.</p>
-              <Link to={`/f/${nextSlug}`} className="public-form-btn public-form-btn-primary csf-next-btn">
+              <Link to={`/f/${nextSlug}?r=${draft.respondent_token ?? ''}`} className="public-form-btn public-form-btn-primary csf-next-btn">
                 Next: Customer Satisfaction Feedback →
               </Link>
             </div>

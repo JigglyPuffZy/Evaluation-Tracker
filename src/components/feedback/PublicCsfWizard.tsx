@@ -36,9 +36,12 @@ function toggleListItem(list: string[], item: string): string[] {
  * Layout, wording and field order follow the paper form.
  */
 export function PublicCsfWizard({ form, preview = false }: PublicCsfWizardProps) {
-  const [draft, setDraft] = useState<CsfSubmissionDraft>(() =>
-    createEmptyCsfDraft(form.trainingDate),
-  )
+  const [draft, setDraft] = useState<CsfSubmissionDraft>(() => {
+    const empty = createEmptyCsfDraft(form.trainingDate)
+    // ?r=<token> comes from the evaluation that was just submitted (combined link).
+    const token = new URLSearchParams(window.location.search).get('r') ?? ''
+    return /^[0-9a-f-]{16,64}$/i.test(token) ? { ...empty, respondentToken: token } : empty
+  })
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)

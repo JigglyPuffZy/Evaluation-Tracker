@@ -8,6 +8,7 @@ import type {
 import type { CsfSectionConfig, CsfSubmissionDraft, FeedbackFormType } from '../types/csfForm'
 import { RATING_FIELD_KEYS, type EvaluationRow, type RatingFieldKey } from '../types/evaluation'
 import { generateFormSlug } from './generateFormSlug'
+import { normalizeTrainingTitleForGrouping } from './normalizeTrainingTitle'
 import { supabase } from './supabase'
 
 type DbFeedbackForm = {
@@ -148,6 +149,58 @@ export async function fetchCsfResponsesRaw(formId: string): Promise<unknown[]> {
   return (data ?? []).map((row) => (row as { response: unknown }).response)
 }
 
+export type TrainingCsfResponse = {
+  id: string
+  formId: string
+  submittedAt: string
+  response: CsfSubmissionDraft
+}
+
+/** All CSF responses whose form title matches this training (same grouping as the dashboard). */
+export async function fetchCsfResponsesForTraining(
+  trainingTitle: string,
+): Promise<TrainingCsfResponse[]> {
+  const target = normalizeTrainingTitleForGrouping(trainingTitle)
+  const { data: forms, error: formsError } = await supabase
+    .from('feedback_forms')
+    .select('id, training_title')
+    .eq('form_type', 'csf')
+
+  if (formsError) {
+    throw new Error(formsError.message)
+  }
+
+  const ids = ((forms ?? []) as { id: string; training_title: string }[])
+    .filter((form) => normalizeTrainingTitleForGrouping(form.training_title) === target)
+    .map((form) => form.id)
+
+  if (ids.length === 0) {
+    return []
+  }
+
+  const { data, error } = await supabase
+    .from('csf_responses')
+    .select('id, feedback_form_id, submitted_at, response')
+    .in('feedback_form_id', ids)
+    .order('submitted_at', { ascending: false })
+
+  if (error) {
+    throw new Error(error.message)
+  }
+
+  return ((data ?? []) as {
+    id: string
+    feedback_form_id: string
+    submitted_at: string
+    response: CsfSubmissionDraft
+  }[]).map((row) => ({
+    id: row.id,
+    formId: row.feedback_form_id,
+    submittedAt: row.submitted_at,
+    response: row.response,
+  }))
+}
+
 /** Every CSF form with its computed stats — powers the Customer Satisfaction page. */
 export async function fetchCsfFormSummaries(): Promise<DashboardCsfFormSummary[]> {
   const { data, error } = await supabase
@@ -204,6 +257,7 @@ export function buildSubmissionPayload(row: EvaluationRow): Record<string, strin
     evaluator_name: row.evaluator_name,
     contact_number: row.contact_number,
     speaker: row.speaker ?? '',
+    respondent_token: row.respondent_token ?? '',
     venue: row.venue,
     training_date: row.training_date,
     areas_for_improvement: row.areas_for_improvement,
@@ -262,6 +316,7 @@ export function createEmptyEvaluationDraft(form: PublicFeedbackForm): Evaluation
     evaluator_name: '',
     contact_number: '',
     speaker: '',
+    respondent_token: '',
     training_title: form.trainingTitle,
     venue: form.venue,
     training_date: form.trainingDate,

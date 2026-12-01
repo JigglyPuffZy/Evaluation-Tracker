@@ -135,6 +135,8 @@ export type CsfSubmissionDraft = {
   comments: string
   /** 1–10 */
   recommendScore: number | null
+  /** Links this CSF to the same person's training evaluation. */
+  respondentToken?: string
 }
 
 export function createEmptyCsfDraft(defaultDate: string): CsfSubmissionDraft {

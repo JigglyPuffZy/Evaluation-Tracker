@@ -15,6 +15,7 @@ import { downloadTrainingReportPdf } from '../lib/exportTrainingReport'
 import { getRowOverallAverage } from '../lib/evaluationRow'
 import { Button } from '../components/ui/Button'
 import { PartVIComments } from '../components/evaluation/PartVIComments'
+import { TrainingRespondents } from '../components/evaluation/TrainingRespondents'
 import { PART_VI_SECTION, RATING_SCALE_MAX, type EvaluationRow } from '../types/evaluation'
 
 function computeDateStats(rows: EvaluationRow[]) {
@@ -359,6 +360,13 @@ export function ProgramDetailPage() {
               </div>
             </Section>
           ) : null}
+
+          <Section
+            title="Respondents"
+            description="Who evaluated this training. Open a person to see their evaluation and their CSF."
+          >
+            <TrainingRespondents trainingTitle={trainingTitle} rows={trainingRows} />
+          </Section>
 
           <Section
             title={PART_VI_SECTION.title}

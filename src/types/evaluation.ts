@@ -151,6 +151,10 @@ export type EvaluationRow = {
   contact_number: string
   /** Resource speaker (QMS TOS-TRN-08-04). */
   speaker?: string
+  /** Random id shared by this person's evaluation and CSF (online combined link only). */
+  respondent_token?: string
+  /** When the online form was submitted (absent for imported rows). */
+  submitted_at?: string
   venue: string
   training_date: string
   areas_for_improvement: string
