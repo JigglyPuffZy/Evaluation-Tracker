@@ -4,6 +4,12 @@ import { CsfFormCard } from '../components/feedback/CsfFormCard'
 import { Icons, KpiCard, formatScore, toneFor } from '../components/feedback/csfUi'
 import { CsfBreakdownPanel } from '../components/feedback/CsfBreakdownPanel'
 import { PageHeader, SectionHeading } from '../components/ui/PageHeader'
+import {
+  compareTitles,
+  matchesSearch,
+  SearchSortBar,
+  type SortOrder,
+} from '../components/ui/SearchSortBar'
 import { fetchCsfFormSummaries } from '../lib/feedbackFormDb'
 import type { CsfBreakdowns, CsfCount } from '../lib/computeCsfFormStats'
 import type { DashboardCsfFormSummary } from '../types/feedbackForm'
@@ -44,6 +50,8 @@ export function CustomerSatisfactionPage() {
   const [forms, setForms] = useState<DashboardCsfFormSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [order, setOrder] = useState<SortOrder>('az')
 
   useEffect(() => {
     let cancelled = false
@@ -74,6 +82,14 @@ export function CustomerSatisfactionPage() {
       cancelled = true
     }
   }, [])
+
+  const visibleForms = useMemo(
+    () =>
+      forms
+        .filter((form) => matchesSearch(form.trainingTitle, search))
+        .sort((a, b) => compareTitles(a.trainingTitle, b.trainingTitle, order)),
+    [forms, search, order],
+  )
 
   const totals = useMemo(() => {
     const responseCount = forms.reduce((sum, form) => sum + form.stats.responseCount, 0)
@@ -176,13 +192,27 @@ export function CustomerSatisfactionPage() {
             <SectionHeading
               title="CSF forms"
               description="One card per customer satisfaction form. Open a card for the full breakdown."
-              action={<span className="meta-pill">{forms.length} form{forms.length === 1 ? '' : 's'}</span>}
+              action={<span className="meta-pill">
+                  {search.trim() ? `${visibleForms.length} of ${forms.length}` : forms.length} form
+                  {forms.length === 1 ? '' : 's'}
+                </span>}
             />
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {forms.map((form) => (
-                <CsfFormCard key={form.id} form={form} />
-              ))}
-            </div>
+            <SearchSortBar
+              search={search}
+              onSearchChange={setSearch}
+              order={order}
+              onOrderChange={setOrder}
+              placeholder="Search CSF forms…"
+            />
+            {visibleForms.length === 0 ? (
+              <p className="text-sm text-muted">No CSF forms match “{search.trim()}”.</p>
+            ) : (
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {visibleForms.map((form) => (
+                  <CsfFormCard key={form.id} form={form} />
+                ))}
+              </div>
+            )}
           </section>
 
           {totals.responseCount > 0 ? (
