@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TrainingCard } from '../components/evaluation/TrainingCard'
 import { Badge } from '../components/ui/Badge'
@@ -11,7 +11,10 @@ import {
   type SortOrder,
 } from '../components/ui/SearchSortBar'
 import { useEvaluationData } from '../context/EvaluationDataContext'
-import { buildTrainingSummariesByTitle } from '../lib/buildTrainingSummaries'
+import { buildTrainingSummariesByTitle, type TrainingSummary } from '../lib/buildTrainingSummaries'
+import { fetchFeedbackForms } from '../lib/feedbackFormDb'
+import { normalizeTrainingTitleForGrouping } from '../lib/normalizeTrainingTitle'
+import type { FeedbackFormRecord } from '../types/feedbackForm'
 
 export function ProgramsPage() {
   const { rows, sourceLabel, hasUploads } = useEvaluationData()
@@ -19,7 +22,51 @@ export function ProgramsPage() {
   const [search, setSearch] = useState('')
   const [order, setOrder] = useState<SortOrder>('az')
 
-  const allTrainings = useMemo(() => buildTrainingSummariesByTitle(rows), [rows])
+  const [forms, setForms] = useState<FeedbackFormRecord[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    void fetchFeedbackForms()
+      .then((result) => {
+        if (!cancelled) {
+          setForms(result)
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // A generated link shows up here right away, even before anyone has responded.
+  const allTrainings = useMemo(() => {
+    const summaries = buildTrainingSummariesByTitle(rows)
+    const known = new Set(
+      summaries.map((item) => normalizeTrainingTitleForGrouping(item.trainingTitle)),
+    )
+    for (const form of forms) {
+      const key = normalizeTrainingTitleForGrouping(form.trainingTitle)
+      if (known.has(key)) {
+        continue
+      }
+      known.add(key)
+      const placeholder: TrainingSummary = {
+        trainingTitle: form.trainingTitle,
+        trainingDate: form.trainingDate,
+        dates: form.trainingDate ? [form.trainingDate] : [],
+        venue: form.venue,
+        venues: form.venue ? [form.venue] : [],
+        evaluators: [],
+        responses: 0,
+        average: 0,
+        percentOfScale: 0,
+        titleVariantCount: 1,
+        rawTitles: [form.trainingTitle],
+      }
+      summaries.push(placeholder)
+    }
+    return summaries
+  }, [rows, forms])
   const trainings = useMemo(
     () =>
       allTrainings
@@ -36,7 +83,7 @@ export function ProgramsPage() {
         description="Browse uploaded trainings and open each one for graphs, Parts I–V scores, and Part VI comments."
       />
 
-      {!hasUploads || rows.length === 0 ? (
+      {!hasUploads && allTrainings.length === 0 ? (
         <Section
           title="No uploaded trainings yet"
           description="Import evaluation data first. Training titles will appear here from your Excel file."

@@ -90,7 +90,7 @@ const BENCHMARK_SCORE = 3.5
 
 export function ProgramDetailPage() {
   const { programId } = useParams<{ programId: string }>()
-  const { rows, sourceLabel, hasUploads } = useEvaluationData()
+  const { rows, sourceLabel } = useEvaluationData()
   const [reportError, setReportError] = useState('')
   const [exportingReport, setExportingReport] = useState(false)
   const [csfs, setCsfs] = useState<TrainingCsfResponse[]>([])
@@ -167,26 +167,6 @@ export function ProgramDetailPage() {
     return <Navigate to="/" replace />
   }
 
-  if (!hasUploads || rows.length === 0) {
-    return (
-      <div>
-        <BackLink />
-        <Section
-          className="mt-6"
-          title="No uploaded data"
-          description="Import the Google Form Excel file first."
-        >
-          <Link
-            to={{ pathname: '/', hash: 'import' }}
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-medium text-white transition hover:bg-accent-deep"
-          >
-            Go to import
-          </Link>
-        </Section>
-      </div>
-    )
-  }
-
   const donutSlices = stats.ratingDistribution.map((item, index) => ({
     label: String(item.score),
     percent: item.percent,
@@ -198,17 +178,30 @@ export function ProgramDetailPage() {
       <BackLink />
 
       {stats.totalResponses === 0 ? (
-        <Section
-          title="No evaluation data yet"
-          description={`No imported rows match “${trainingTitle}”. Check the training title column in your Excel file.`}
-        >
-          <Link
-            to={{ pathname: '/', hash: 'import' }}
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-medium text-white transition hover:bg-accent-deep"
+        <>
+          <Section
+            title={trainingTitle}
+            description="No evaluation responses yet. Share this training's link from Forms; answers appear here automatically."
           >
-            Go to import
-          </Link>
-        </Section>
+            <Link
+              to="/forms"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-medium text-white transition hover:bg-accent-deep"
+            >
+              Go to Forms
+            </Link>
+          </Section>
+          <Section
+            title="Customer satisfaction (CSF)"
+            description="CSF scores from the same training link."
+          >
+            <TrainingSatisfaction csfs={csfs} />
+          </Section>
+          {csfs.length > 0 ? (
+            <Section title="Respondents" description="Open a person to see their CSF.">
+              <TrainingRespondents rows={trainingRows} csfs={csfs} csfError={csfError} />
+            </Section>
+          ) : null}
+        </>
       ) : (
         <>
           <section className="training-hero page-header animate-rise overflow-hidden rounded-2xl">

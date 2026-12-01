@@ -1,4 +1,5 @@
 import { RATING_FIELD_KEYS, type EvaluationRow, type RatingFieldKey } from '../types/evaluation'
+import { normalizeTrainingTitleForGrouping } from './normalizeTrainingTitle'
 import { supabase } from './supabase'
 
 type DbEvaluation = {
@@ -225,4 +226,28 @@ export async function mergeTrainingTitlesInSupabase(
   }
 
   return data?.length ?? 0
+}
+
+/** Deletes every evaluation of one training (all spellings that group to the same title). */
+export async function deleteEvaluationsForTraining(trainingTitle: string): Promise<number> {
+  const target = normalizeTrainingTitleForGrouping(trainingTitle)
+  const { data, error } = await supabase.from('evaluations').select('id, training_title')
+  if (error) {
+    throw new Error(error.message)
+  }
+
+  const ids = ((data ?? []) as { id: string; training_title: string }[])
+    .filter((row) => normalizeTrainingTitleForGrouping(row.training_title) === target)
+    .map((row) => row.id)
+
+  for (let start = 0; start < ids.length; start += 100) {
+    const { error: deleteError } = await supabase
+      .from('evaluations')
+      .delete()
+      .in('id', ids.slice(start, start + 100))
+    if (deleteError) {
+      throw new Error(deleteError.message)
+    }
+  }
+  return ids.length
 }

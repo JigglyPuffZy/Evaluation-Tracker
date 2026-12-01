@@ -6,6 +6,8 @@ import { Section } from '../components/ui/Section'
 import { combinedLink, TrainingLinksPanel } from '../components/feedback/TrainingLinksPanel'
 import { useAuth } from '../context/AuthContext'
 import { useEvaluationData } from '../context/EvaluationDataContext'
+import { filterRowsByTrainingTitle } from '../lib/buildTrainingSummaries'
+import { deleteEvaluationsForTraining } from '../lib/evaluationDb'
 import {
   deleteFeedbackForm,
   fetchFeedbackForms,
@@ -64,13 +66,17 @@ function primaryLink(group: TrainingGroup): string {
 
 export function FeedbackFormsPage() {
   const { user } = useAuth()
-  const { refreshFromDatabase } = useEvaluationData()
+  const { rows, refreshFromDatabase } = useEvaluationData()
   const canManage = user ? canImportData(user.role) : false
 
   const [forms, setForms] = useState<FeedbackFormRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<TrainingGroup | null>(null)
+  const [alsoEvaluations, setAlsoEvaluations] = useState(false)
+  const [alsoCsf, setAlsoCsf] = useState(false)
+  const [deleteBusy, setDeleteBusy] = useState(false)
 
   const loadForms = useCallback(async () => {
     setLoading(true)
@@ -134,25 +140,45 @@ export function FeedbackFormsPage() {
     }
   }
 
-  async function handleDelete(group: TrainingGroup) {
-    const csfCount = group.csf?.responseCount ?? 0
-    const ok = window.confirm(
-      `Delete the link for "${group.title}"?\n\nThe link will stop working. ${csfCount} CSF response${
-        csfCount === 1 ? '' : 's'
-      } will be deleted too. Evaluations already submitted stay in the dashboard.\n\nThis cannot be undone.`,
-    )
-    if (!ok) {
+  function handleDelete(group: TrainingGroup) {
+    setAlsoEvaluations(false)
+    setAlsoCsf(false)
+    setDeleting(group)
+  }
+
+  async function confirmDelete() {
+    if (!deleting) {
       return
     }
+    const group = deleting
+    const csfCount = group.csf?.responseCount ?? 0
+    setDeleteBusy(true)
     setError('')
     try {
-      await Promise.all(group.forms.map((form) => deleteFeedbackForm(form.id)))
-      setForms((current) =>
-        current.filter((form) => !group.forms.some((item) => item.id === form.id)),
-      )
+      // 1) The evaluation link always goes away; its answers stay in Trainings unless asked.
+      if (group.evaluation) {
+        await deleteFeedbackForm(group.evaluation.id)
+      }
+      if (alsoEvaluations) {
+        await deleteEvaluationsForTraining(group.title)
+        await refreshFromDatabase()
+      }
+      // 2) The CSF link always stops working. Its answers are removed only if asked;
+      //    otherwise the form is paused so the CSF results stay under Satisfaction.
+      if (group.csf) {
+        if (alsoCsf || csfCount === 0) {
+          await deleteFeedbackForm(group.csf.id)
+        } else {
+          await setFeedbackFormPublished(group.csf.id, false)
+        }
+      }
+      setDeleting(null)
+      await loadForms()
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : 'Could not delete.')
-      void loadForms()
+      await loadForms()
+    } finally {
+      setDeleteBusy(false)
     }
   }
 
@@ -317,6 +343,120 @@ export function FeedbackFormsPage() {
           </ul>
         )}
       </Section>
+      {deleting ? (
+        <DeleteDialog
+          group={deleting}
+          evaluationCount={filterRowsByTrainingTitle(rows, deleting.title).length}
+          csfCount={deleting.csf?.responseCount ?? 0}
+          alsoEvaluations={alsoEvaluations}
+          alsoCsf={alsoCsf}
+          busy={deleteBusy}
+          onAlsoEvaluations={setAlsoEvaluations}
+          onAlsoCsf={setAlsoCsf}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => void confirmDelete()}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function DeleteDialog({
+  group,
+  evaluationCount,
+  csfCount,
+  alsoEvaluations,
+  alsoCsf,
+  busy,
+  onAlsoEvaluations,
+  onAlsoCsf,
+  onCancel,
+  onConfirm,
+}: {
+  group: TrainingGroup
+  evaluationCount: number
+  csfCount: number
+  alsoEvaluations: boolean
+  alsoCsf: boolean
+  busy: boolean
+  onAlsoEvaluations: (value: boolean) => void
+  onAlsoCsf: (value: boolean) => void
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Delete link"
+    >
+      <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-card p-5 shadow-xl">
+        <div>
+          <h2 className="text-lg font-semibold text-ink">Delete this link?</h2>
+          <p className="mt-1 text-sm text-muted">
+            <strong className="text-ink">{group.title}</strong> — the link will stop working for
+            both the Training Evaluation and the CSF.
+          </p>
+        </div>
+
+        <div className="space-y-3 rounded-xl bg-surface/60 p-3 text-sm">
+          <p className="font-medium text-ink">Also delete the results?</p>
+          {evaluationCount > 0 ? (
+            <label className="flex cursor-pointer items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={alsoEvaluations}
+                onChange={(event) => onAlsoEvaluations(event.target.checked)}
+              />
+              <span>
+                Also remove this training from <b>Trainings</b> ({evaluationCount} evaluation
+                {evaluationCount === 1 ? '' : 's'} will be deleted)
+              </span>
+            </label>
+          ) : (
+            <p className="text-muted">No evaluations yet, so it is simply removed from Trainings.</p>
+          )}
+          {csfCount > 0 ? (
+            <label className="flex cursor-pointer items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={alsoCsf}
+                onChange={(event) => onAlsoCsf(event.target.checked)}
+              />
+              <span>
+                Also delete from <b>Satisfaction (CSF)</b> ({csfCount} response
+                {csfCount === 1 ? '' : 's'} will be deleted)
+              </span>
+            </label>
+          ) : (
+            <p className="text-muted">No CSF responses yet, so it is simply removed from CSF.</p>
+          )}
+          {evaluationCount > 0 || csfCount > 0 ? (
+            <p className="text-xs text-muted">
+              Leave a box unticked to keep those results. The link still stops working.
+            </p>
+          ) : null}
+        </div>
+
+        <p className="text-xs text-warn">Deleted results cannot be recovered.</p>
+
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" size="sm" onClick={onCancel} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            size="sm"
+            onClick={onConfirm}
+            disabled={busy}
+            className="bg-warn text-white hover:opacity-90"
+          >
+            {busy ? 'Deleting…' : 'Delete'}
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

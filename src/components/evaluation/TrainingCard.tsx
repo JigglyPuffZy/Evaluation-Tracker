@@ -17,6 +17,7 @@ export function TrainingCard({
   linkTitle = false,
 }: TrainingCardProps) {
   const path = `/programs/${encodeURIComponent(training.trainingTitle)}`
+  const empty = training.responses === 0
 
   return (
     <article className="card-surface card-surface-hover flex h-full flex-col rounded-xl p-4 sm:p-5">
@@ -52,7 +53,7 @@ export function TrainingCard({
 
         <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-accent-soft text-center sm:h-12 sm:w-12">
           <span className="text-sm font-bold tabular-nums text-accent">
-            {training.average.toFixed(1)}
+            {empty ? '–' : training.average.toFixed(1)}
           </span>
           <span className="text-[10px] text-muted">/ {RATING_SCALE_MAX}</span>
         </div>
@@ -82,8 +83,14 @@ export function TrainingCard({
 
       <div className="mt-4 flex flex-col gap-3 border-t border-line/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <RatingStars score={training.average} max={RATING_SCALE_MAX} />
-          <Badge tone="good">{training.percentOfScale}%</Badge>
+          {empty ? (
+            <Badge tone="neutral">No responses yet</Badge>
+          ) : (
+            <>
+              <RatingStars score={training.average} max={RATING_SCALE_MAX} />
+              <Badge tone="good">{training.percentOfScale}%</Badge>
+            </>
+          )}
         </div>
         <ViewGraphsLink
           to={path}
