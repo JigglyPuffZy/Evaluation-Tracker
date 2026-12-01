@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext'
 import { useEvaluationData } from '../context/EvaluationDataContext'
 import {
   createFeedbackForm,
+  deleteFeedbackForm,
   fetchFeedbackForms,
   setFeedbackFormPublished,
 } from '../lib/feedbackFormDb'
@@ -125,6 +126,31 @@ export function FeedbackFormsPage() {
       )
     } catch (toggleError) {
       setError(toggleError instanceof Error ? toggleError.message : 'Could not update form.')
+    }
+  }
+
+  async function handleDelete(form: FeedbackFormRecord) {
+    const kept =
+      form.formType === 'csf'
+        ? `Its ${form.responseCount} CSF response${form.responseCount === 1 ? '' : 's'} will be deleted too.`
+        : 'Evaluations already submitted through it stay in the dashboard.'
+    const ok = window.confirm(
+      `Delete "${form.trainingTitle}" (${FORM_TYPE_LABELS[form.formType]})?
+
+The share link will stop working. ${kept}
+
+This cannot be undone.`,
+    )
+    if (!ok) {
+      return
+    }
+    setError('')
+    try {
+      await deleteFeedbackForm(form.id)
+      setForms((current) => current.filter((item) => item.id !== form.id))
+      setShownCsf((current) => (current?.id === form.id ? null : current))
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : 'Could not delete form.')
     }
   }
 
@@ -296,6 +322,15 @@ export function FeedbackFormsPage() {
                       onClick={() => void handleTogglePublish(form)}
                     >
                       {form.isPublished ? 'Pause link' : 'Publish link'}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={!canManage}
+                      onClick={() => void handleDelete(form)}
+                      className="border-warn/40 text-warn hover:bg-warn-soft"
+                    >
+                      Delete
                     </Button>
                     {form.formType === 'csf' ? (
                       <>

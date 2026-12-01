@@ -115,6 +115,25 @@ export async function setFeedbackFormPublished(
   }
 }
 
+/**
+ * Deletes a form and its link. CSF responses are deleted with it (cascade); training
+ * evaluations already submitted through it are kept and only lose the form reference.
+ */
+export async function deleteFeedbackForm(formId: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('feedback_forms')
+    .delete()
+    .eq('id', formId)
+    .select('id')
+
+  if (error) {
+    throw new Error(error.message)
+  }
+  if (!data || data.length === 0) {
+    throw new Error('The form was not deleted. You may not have permission to delete forms.')
+  }
+}
+
 export async function fetchCsfResponsesRaw(formId: string): Promise<unknown[]> {
   const { data, error } = await supabase
     .from('csf_responses')
