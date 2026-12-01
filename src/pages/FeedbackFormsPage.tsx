@@ -95,6 +95,41 @@ export function FeedbackFormsPage() {
     }
   }
 
+  async function handleQuickCreateCsf() {
+    if (!canManage || creating) {
+      return
+    }
+    // Open the tab inside the click so the browser does not block it, then point it at the new form.
+    const tab = window.open('', '_blank')
+    setCreating(true)
+    setError('')
+    try {
+      const created = await createFeedbackForm(
+        {
+          formType: 'csf',
+          trainingTitle: 'DOST RO2 — Customer Satisfaction Feedback',
+          venue: 'DOST RO2, Tuguegarao City',
+          trainingDate: new Date().toISOString().slice(0, 10),
+          welcomeMessage: defaultCsfWelcome,
+          sectionConfig: {},
+        },
+        user?.id,
+      )
+      setForms((current) => [created, ...current])
+      const url = buildPublicFormUrl(created.slug)
+      if (tab) {
+        tab.location.href = url
+      } else {
+        window.location.href = url
+      }
+    } catch (createError) {
+      tab?.close()
+      setError(createError instanceof Error ? createError.message : 'Could not create form.')
+    } finally {
+      setCreating(false)
+    }
+  }
+
   async function handleCopyLink(slug: string) {
     const url = buildPublicFormUrl(slug)
     try {
@@ -167,60 +202,56 @@ export function FeedbackFormsPage() {
 
       <Section
         title="New form"
-        description="Choose CSF for frontline services (Parts 1–5 like the paper form) or training evaluation for workshop feedback."
+        description="Click Customer Satisfaction (CSF) to create the form right away, or choose Training evaluation to fill in its details."
       >
           <form onSubmit={handleCreate} className="space-y-4">
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium text-ink">Form template</legend>
               <div className="grid gap-2 sm:grid-cols-2">
-                {(['csf', 'training_evaluation'] as const).map((type) => (
-                  <label
-                    key={type}
-                    className={[
-                      'flex cursor-pointer flex-col rounded-xl border px-3 py-2.5 text-sm transition',
-                      formType === type
-                        ? 'border-accent bg-accent-soft/60 ring-2 ring-accent/15'
-                        : 'border-line bg-card hover:border-accent/30',
-                    ].join(' ')}
-                  >
-                    <span className="font-semibold text-ink">{FORM_TYPE_LABELS[type]}</span>
-                    <span className="mt-0.5 text-xs text-muted">
-                      {type === 'csf'
-                        ? 'Client info, CC, services, SQD 1–5, NPS'
-                        : 'Parts I–VI, 1–4 scale'}
-                    </span>
-                    <input
-                      type="radio"
-                      name="formType"
-                      className="sr-only"
-                      checked={formType === type}
-                      onChange={() => {
-                        setFormType(type)
-                        setWelcomeMessage(
-                          type === 'csf' ? defaultCsfWelcome : defaultTrainingWelcome,
-                        )
-                        if (type === 'csf' && !trainingTitle) {
-                          setTrainingTitle('DOST RO2 — Customer Satisfaction Feedback')
-                        }
-                      }}
-                    />
-                  </label>
-                ))}
+                <button
+                  type="button"
+                  disabled={!canManage || creating}
+                  onClick={() => void handleQuickCreateCsf()}
+                  className="flex cursor-pointer flex-col rounded-xl border border-line bg-card px-3 py-2.5 text-left text-sm transition hover:border-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <span className="font-semibold text-ink">{FORM_TYPE_LABELS.csf}</span>
+                  <span className="mt-0.5 text-xs text-muted">
+                    {creating ? 'Creating form…' : 'QMS 06-F03 · click to open the form now'}
+                  </span>
+                </button>
+                <label
+                  className={[
+                    'flex cursor-pointer flex-col rounded-xl border px-3 py-2.5 text-sm transition',
+                    formType === 'training_evaluation'
+                      ? 'border-accent bg-accent-soft/60 ring-2 ring-accent/15'
+                      : 'border-line bg-card hover:border-accent/30',
+                  ].join(' ')}
+                >
+                  <span className="font-semibold text-ink">{FORM_TYPE_LABELS.training_evaluation}</span>
+                  <span className="mt-0.5 text-xs text-muted">Parts I–VI, 1–4 scale</span>
+                  <input
+                    type="radio"
+                    name="formType"
+                    className="sr-only"
+                    checked={formType === 'training_evaluation'}
+                    onChange={() => {
+                      setFormType('training_evaluation')
+                      setTrainingTitle('')
+                      setWelcomeMessage(defaultTrainingWelcome)
+                    }}
+                  />
+                </label>
               </div>
             </fieldset>
+            {formType === 'training_evaluation' ? (
+              <>
             <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-ink">
-                {formType === 'csf' ? 'Form title / program name' : 'Training title'}
-              </span>
+              <span className="text-sm font-medium text-ink">Training title</span>
               <input
                 required
                 value={trainingTitle}
                 onChange={(event) => setTrainingTitle(event.target.value)}
-                placeholder={
-                  formType === 'csf'
-                    ? 'e.g. DOST RO2 — Customer Satisfaction Feedback'
-                    : 'e.g. RSTW 2026 — Smart Agriculture'
-                }
+                placeholder="e.g. RSTW 2026 — Smart Agriculture"
                 className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
               />
             </label>
@@ -234,9 +265,7 @@ export function FeedbackFormsPage() {
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-ink">
-                {formType === 'csf' ? 'Default date on form' : 'Training date'}
-              </span>
+              <span className="text-sm font-medium text-ink">Training date</span>
               <input
                 required
                 type="date"
@@ -257,6 +286,8 @@ export function FeedbackFormsPage() {
             <Button type="submit" disabled={creating}>
               {creating ? 'Creating…' : 'Generate share link'}
             </Button>
+              </>
+            ) : null}
           </form>
       </Section>
 
