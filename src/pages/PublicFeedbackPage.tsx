@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { PublicCsfWizard } from '../components/feedback/PublicCsfWizard'
 import { PublicEvaluationWizard } from '../components/feedback/PublicEvaluationWizard'
 import { fetchPublicFeedbackForm } from '../lib/feedbackFormDb'
@@ -8,6 +8,10 @@ import '../public-feedback.css'
 
 export function PublicFeedbackPage() {
   const { slug } = useParams<{ slug: string }>()
+  const [searchParams] = useSearchParams()
+  // ?then=<slug> chains a second form (e.g. Evaluation -> CSF) after this one is submitted.
+  const rawNext = searchParams.get('then') ?? ''
+  const nextSlug = /^[a-z0-9][a-z0-9-]{0,80}$/.test(rawNext) && rawNext !== slug ? rawNext : undefined
   const [form, setForm] = useState<PublicFeedbackForm | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -80,8 +84,8 @@ export function PublicFeedbackPage() {
   }
 
   if (form.formType === 'csf') {
-    return <PublicCsfWizard form={form} />
+    return <PublicCsfWizard key={form.id} form={form} />
   }
 
-  return <PublicEvaluationWizard form={form} />
+  return <PublicEvaluationWizard key={form.id} form={form} nextSlug={nextSlug} />
 }

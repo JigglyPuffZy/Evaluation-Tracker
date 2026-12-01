@@ -721,3 +721,6 @@
   .eval-legend-cell { font-size: 9px; padding: 0.15rem; }
   .eval-footer { font-size: 8px; margin-top: 0.4rem; }
 }
+
+.csf-next { margin-top: 1rem; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.csf-next-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }

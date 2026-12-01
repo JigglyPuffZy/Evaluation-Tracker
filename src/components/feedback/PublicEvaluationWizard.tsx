@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import type { PublicFeedbackForm } from '../../types/feedbackForm'
 import {
   EVAL_FORM_DOC,
@@ -16,13 +17,19 @@ type PublicEvaluationWizardProps = {
   form: PublicFeedbackForm
   /** Show the form inside the admin page without saving a response. */
   preview?: boolean
+  /** Slug of the form to open after a successful submit (the CSF of the same training). */
+  nextSlug?: string
 }
 
 /**
  * Single-page replica of the printed Training Evaluation Form (TOS TRN 08 04).
  * Wording, parts and the 4-point "encircle the number" scale follow the paper form.
  */
-export function PublicEvaluationWizard({ form, preview = false }: PublicEvaluationWizardProps) {
+export function PublicEvaluationWizard({
+  form,
+  preview = false,
+  nextSlug,
+}: PublicEvaluationWizardProps) {
   const [draft, setDraft] = useState<EvaluationRow>(() => createEmptyEvaluationDraft(form))
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -86,7 +93,16 @@ export function PublicEvaluationWizard({ form, preview = false }: PublicEvaluati
           <p className="public-form-lead">
             Your feedback for <strong>{form.trainingTitle}</strong> was submitted successfully.
           </p>
-          <p className="public-form-muted">You may close this page.</p>
+          {nextSlug ? (
+            <div className="csf-next">
+              <p className="public-form-muted">One more short form to go.</p>
+              <Link to={`/f/${nextSlug}`} className="public-form-btn public-form-btn-primary csf-next-btn">
+                Next: Customer Satisfaction Feedback →
+              </Link>
+            </div>
+          ) : (
+            <p className="public-form-muted">You may close this page.</p>
+          )}
         </div>
       </div>
     )

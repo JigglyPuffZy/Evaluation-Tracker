@@ -152,11 +152,18 @@ export function TrainingLinksPanel({
             response is saved under this training automatically.
           </p>
           <LinkRow
-            label="Training evaluation"
+            label="Combined link · Evaluation then CSF (send this one)"
+            form={pair.evaluation}
+            reused={pair.reused.training_evaluation && pair.reused.csf}
+            query={`then=${pair.csf.slug}`}
+            note="After the evaluation is submitted, a Next button opens the CSF so both are answered."
+          />
+          <LinkRow
+            label="Training evaluation only"
             form={pair.evaluation}
             reused={pair.reused.training_evaluation}
           />
-          <LinkRow label="Customer satisfaction (CSF)" form={pair.csf} reused={pair.reused.csf} />
+          <LinkRow label="Customer satisfaction (CSF) only" form={pair.csf} reused={pair.reused.csf} />
         </div>
       ) : null}
     </div>
@@ -167,14 +174,19 @@ function LinkRow({
   label,
   form,
   reused,
+  query,
+  note,
 }: {
   label: string
   form: FeedbackFormRecord
   reused: boolean
+  /** Extra query string, e.g. `then=<csf-slug>` for the combined link. */
+  query?: string
+  note?: string
 }) {
   const [copied, setCopied] = useState(false)
   const [showForm, setShowForm] = useState(false)
-  const url = buildPublicFormUrl(form.slug)
+  const url = query ? `${buildPublicFormUrl(form.slug)}?${query}` : buildPublicFormUrl(form.slug)
 
   async function copy() {
     try {
@@ -210,6 +222,7 @@ function LinkRow({
             {reused ? ' · existing link reused' : ''}
           </p>
           <p className="mt-1 break-all font-mono text-xs text-accent-deep">{url}</p>
+          {note ? <p className="mt-1 text-xs text-muted">{note}</p> : null}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="secondary" size="sm" onClick={() => void copy()}>
@@ -219,7 +232,7 @@ function LinkRow({
             Send link
           </Button>
           <a
-            href={`${url}?print=1`}
+            href={`${buildPublicFormUrl(form.slug)}?print=1`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-9 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-ink transition hover:border-accent/40"
