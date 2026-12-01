@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '../ui/Button'
+import { QrDialog } from './QrDialog'
 import { createFeedbackForm } from '../../lib/feedbackFormDb'
 import { buildPublicFormUrl } from '../../lib/generateFormSlug'
 import { normalizeTrainingTitle } from '../../lib/normalizeTrainingTitle'
@@ -49,6 +50,7 @@ export function TrainingLinksPanel({
     csf: FeedbackFormRecord
   } | null>(null)
   const [copied, setCopied] = useState(false)
+  const [showQr, setShowQr] = useState(false)
 
   async function handleGenerate(event: FormEvent) {
     event.preventDefault()
@@ -173,6 +175,9 @@ export function TrainingLinksPanel({
             >
               Open form
             </a>
+            <Button type="button" variant="secondary" size="sm" onClick={() => setShowQr(true)}>
+              QR code
+            </Button>
           </div>
 
           <div className="mt-3 space-y-2 border-t border-line/60 pt-3">
@@ -183,6 +188,9 @@ export function TrainingLinksPanel({
             <FormLine label="2 · Customer Satisfaction (CSF)" form={link.csf} />
           </div>
         </div>
+      ) : null}
+      {showQr && link ? (
+        <QrDialog title={link.title} url={link.url} onClose={() => setShowQr(false)} />
       ) : null}
     </div>
   )

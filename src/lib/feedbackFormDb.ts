@@ -117,6 +117,45 @@ export async function setFeedbackFormPublished(
 }
 
 /**
+ * Changes the title / venue / date of a training's forms. Evaluations already submitted through
+ * these forms are renamed too, so they stay under the same training.
+ */
+export async function updateFeedbackFormDetails(
+  formIds: string[],
+  details: { trainingTitle: string; venue: string; trainingDate: string },
+): Promise<void> {
+  if (formIds.length === 0) {
+    return
+  }
+
+  const { data, error } = await supabase
+    .from('feedback_forms')
+    .update({
+      training_title: details.trainingTitle,
+      venue: details.venue,
+      training_date: details.trainingDate,
+    })
+    .in('id', formIds)
+    .select('id')
+
+  if (error) {
+    throw new Error(error.message)
+  }
+  if (!data || data.length === 0) {
+    throw new Error('Nothing was changed. You may not have permission to edit forms.')
+  }
+
+  const { error: evaluationsError } = await supabase
+    .from('evaluations')
+    .update({ training_title: details.trainingTitle })
+    .in('feedback_form_id', formIds)
+
+  if (evaluationsError) {
+    throw new Error(evaluationsError.message)
+  }
+}
+
+/**
  * Deletes a form and its link. CSF responses are deleted with it (cascade); training
  * evaluations already submitted through it are kept and only lose the form reference.
  */

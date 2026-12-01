@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Section } from '../components/ui/Section'
+import { QrDialog } from '../components/feedback/QrDialog'
 import { combinedLink, TrainingLinksPanel } from '../components/feedback/TrainingLinksPanel'
 import { useAuth } from '../context/AuthContext'
 import { useEvaluationData } from '../context/EvaluationDataContext'
@@ -12,6 +13,7 @@ import {
   deleteFeedbackForm,
   fetchFeedbackForms,
   setFeedbackFormPublished,
+  updateFeedbackFormDetails,
 } from '../lib/feedbackFormDb'
 import { buildPublicFormUrl } from '../lib/generateFormSlug'
 import { normalizeTrainingTitle } from '../lib/normalizeTrainingTitle'
@@ -74,6 +76,12 @@ export function FeedbackFormsPage() {
   const [error, setError] = useState('')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<TrainingGroup | null>(null)
+  const [qrGroup, setQrGroup] = useState<TrainingGroup | null>(null)
+  const [editing, setEditing] = useState<TrainingGroup | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editVenue, setEditVenue] = useState('')
+  const [editDate, setEditDate] = useState('')
+  const [editBusy, setEditBusy] = useState(false)
   const [alsoEvaluations, setAlsoEvaluations] = useState(false)
   const [alsoCsf, setAlsoCsf] = useState(false)
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -137,6 +145,34 @@ export function FeedbackFormsPage() {
       )
     } catch (toggleError) {
       setError(toggleError instanceof Error ? toggleError.message : 'Could not update the link.')
+    }
+  }
+
+  function handleEdit(group: TrainingGroup) {
+    setEditTitle(group.title)
+    setEditVenue(group.venue)
+    setEditDate(group.date)
+    setEditing(group)
+  }
+
+  async function saveEdit() {
+    if (!editing || !editTitle.trim()) {
+      return
+    }
+    setEditBusy(true)
+    setError('')
+    try {
+      await updateFeedbackFormDetails(
+        editing.forms.map((form) => form.id),
+        { trainingTitle: editTitle.trim(), venue: editVenue.trim(), trainingDate: editDate },
+      )
+      setEditing(null)
+      await loadForms()
+      await refreshFromDatabase()
+    } catch (editError) {
+      setError(editError instanceof Error ? editError.message : 'Could not save changes.')
+    } finally {
+      setEditBusy(false)
     }
   }
 
@@ -271,6 +307,9 @@ export function FeedbackFormsPage() {
                     <Button variant="secondary" size="sm" onClick={() => handleSend(group)}>
                       Send
                     </Button>
+                    <Button variant="secondary" size="sm" onClick={() => setQrGroup(group)}>
+                      QR code
+                    </Button>
                     <a
                       href={primaryLink(group)}
                       target="_blank"
@@ -320,6 +359,9 @@ export function FeedbackFormsPage() {
                           Print CSF
                         </a>
                       ) : null}
+                      <Button variant="secondary" size="sm" onClick={() => handleEdit(group)}>
+                        Edit details
+                      </Button>
                       <Button
                         variant="secondary"
                         size="sm"
@@ -343,6 +385,72 @@ export function FeedbackFormsPage() {
           </ul>
         )}
       </Section>
+      {editing ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit details"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-card p-5 shadow-xl">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">Edit details</h2>
+              <p className="mt-1 text-sm text-muted">
+                The link stays the same. Answers already submitted move to the new title.
+              </p>
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium text-ink">Training title</span>
+              <input
+                value={editTitle}
+                onChange={(event) => setEditTitle(event.target.value)}
+                className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent"
+              />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium text-ink">Venue</span>
+                <input
+                  value={editVenue}
+                  onChange={(event) => setEditVenue(event.target.value)}
+                  className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium text-ink">Date</span>
+                <input
+                  type="date"
+                  value={editDate}
+                  onChange={(event) => setEditDate(event.target.value)}
+                  className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditing(null)}
+                disabled={editBusy}
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => void saveEdit()}
+                disabled={editBusy || !editTitle.trim() || !editDate}
+              >
+                {editBusy ? 'Saving…' : 'Save'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {qrGroup ? (
+        <QrDialog title={qrGroup.title} url={primaryLink(qrGroup)} onClose={() => setQrGroup(null)} />
+      ) : null}
+
       {deleting ? (
         <DeleteDialog
           group={deleting}

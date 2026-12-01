@@ -12,6 +12,7 @@ import { useEvaluationData } from '../context/EvaluationDataContext'
 import { computeEvaluationStats } from '../lib/computeEvaluationStats'
 import { buildTrainingSummariesByTitle, filterRowsByTrainingTitle } from '../lib/buildTrainingSummaries'
 import { downloadTrainingReportPdf } from '../lib/exportTrainingReport'
+import { downloadTrainingExcel } from '../lib/exportTrainingExcel'
 import { getRowOverallAverage } from '../lib/evaluationRow'
 import { Button } from '../components/ui/Button'
 import { PartVIComments } from '../components/evaluation/PartVIComments'
@@ -163,6 +164,15 @@ export function ProgramDetailPage() {
     }
   }
 
+  function handleExportExcel() {
+    setReportError('')
+    try {
+      downloadTrainingExcel({ trainingTitle, rows: trainingRows, csfs })
+    } catch (error) {
+      setReportError(error instanceof Error ? error.message : 'Could not export Excel.')
+    }
+  }
+
   if (!trainingTitle) {
     return <Navigate to="/" replace />
   }
@@ -189,6 +199,11 @@ export function ProgramDetailPage() {
             >
               Go to Forms
             </Link>
+            {csfs.length > 0 ? (
+              <Button variant="secondary" size="sm" className="ml-2" onClick={handleExportExcel}>
+                Export Excel (CSF)
+              </Button>
+            ) : null}
           </Section>
           <Section
             title="Customer satisfaction (CSF)"
@@ -292,6 +307,9 @@ export function ProgramDetailPage() {
                     disabled={exportingReport}
                   >
                     {exportingReport ? 'Preparing PDF…' : 'Export report (PDF)'}
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={handleExportExcel}>
+                    Export Excel (evaluation + CSF)
                   </Button>
                 </div>
               </div>
