@@ -5,8 +5,6 @@ import { buildPublicFormUrl } from '../../lib/generateFormSlug'
 import { normalizeTrainingTitle } from '../../lib/normalizeTrainingTitle'
 import type { FeedbackFormRecord } from '../../types/feedbackForm'
 import type { FeedbackFormType } from '../../types/csfForm'
-import { PublicCsfWizard } from './PublicCsfWizard'
-import { PublicEvaluationWizard } from './PublicEvaluationWizard'
 
 const TRAINING_WELCOME =
   'Thank you for attending this DOST RO2 training. Your honest feedback helps us improve future programs.'
@@ -20,21 +18,18 @@ type TrainingLinksPanelProps = {
   onFormsCreated: (created: FeedbackFormRecord[]) => void
 }
 
-type LinkPair = {
-  title: string
-  evaluation: FeedbackFormRecord
-  csf: FeedbackFormRecord
-  reused: Record<FeedbackFormType, boolean>
-}
-
 function sameTraining(a: string, b: string): boolean {
   return normalizeTrainingTitle(a) === normalizeTrainingTitle(b)
 }
 
+/** The one link to send: Evaluation first, then a Next button to the CSF. */
+export function combinedLink(evaluation: FeedbackFormRecord, csf: FeedbackFormRecord): string {
+  return `${buildPublicFormUrl(evaluation.slug)}?then=${csf.slug}`
+}
+
 /**
- * One training title -> one evaluation link + one CSF link.
- * Every response from those links is stored under that exact title, so the
- * evaluation and CSF results of a training always stay together.
+ * Type a training title -> one link. The link opens the Training Evaluation, then a Next
+ * button opens the CSF. Both are saved under that title automatically.
  */
 export function TrainingLinksPanel({
   forms,
@@ -47,7 +42,8 @@ export function TrainingLinksPanel({
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [pair, setPair] = useState<LinkPair | null>(null)
+  const [link, setLink] = useState<{ title: string; url: string } | null>(null)
+  const [copied, setCopied] = useState(false)
 
   async function handleGenerate(event: FormEvent) {
     event.preventDefault()
@@ -57,19 +53,15 @@ export function TrainingLinksPanel({
     }
     setBusy(true)
     setError('')
+    setCopied(false)
     try {
       const created: FeedbackFormRecord[] = []
-      const reused: Record<FeedbackFormType, boolean> = {
-        csf: false,
-        training_evaluation: false,
-      }
 
       async function ensure(type: FeedbackFormType): Promise<FeedbackFormRecord> {
         const existing = forms.find(
           (form) => form.formType === type && sameTraining(form.trainingTitle, trainingTitle),
         )
         if (existing) {
-          reused[type] = true
           return existing
         }
         const record = await createFeedbackForm(
@@ -92,52 +84,64 @@ export function TrainingLinksPanel({
       if (created.length > 0) {
         onFormsCreated(created)
       }
-      setPair({ title: trainingTitle, evaluation, csf, reused })
+      setLink({ title: trainingTitle, url: combinedLink(evaluation, csf) })
+      setTitle('')
     } catch (generateError) {
       setError(
-        generateError instanceof Error ? generateError.message : 'Could not generate the links.',
+        generateError instanceof Error ? generateError.message : 'Could not generate the link.',
       )
     } finally {
       setBusy(false)
     }
   }
 
+  async function copy() {
+    if (!link) {
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(link.url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      window.prompt('Copy this link:', link.url)
+    }
+  }
+
   return (
     <div className="space-y-4">
       <form onSubmit={handleGenerate} className="space-y-3">
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium text-ink">Training title</span>
+        <div className="flex flex-col gap-2 sm:flex-row">
           <input
             required
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="e.g. RSTW 2026 — Smart Agriculture"
-            className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
+            placeholder="Training title, e.g. RSTW 2026 — Smart Agriculture"
+            aria-label="Training title"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
           />
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1.5">
-            <span className="text-sm font-medium text-ink">Venue</span>
+          <Button type="submit" disabled={!canManage || busy || !title.trim()}>
+            {busy ? 'Generating…' : 'Generate link'}
+          </Button>
+        </div>
+        <details className="text-sm text-muted">
+          <summary className="cursor-pointer select-none">Venue and date (optional)</summary>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <input
               value={venue}
               onChange={(event) => setVenue(event.target.value)}
-              className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
+              aria-label="Venue"
+              className="h-10 rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent"
             />
-          </label>
-          <label className="block space-y-1.5">
-            <span className="text-sm font-medium text-ink">Training date</span>
             <input
-              required
               type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
-              className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
+              aria-label="Training date"
+              className="h-10 rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent"
             />
-          </label>
-        </div>
-        <Button type="submit" disabled={!canManage || busy || !title.trim()}>
-          {busy ? 'Generating…' : 'Generate links'}
-        </Button>
+          </div>
+        </details>
         {error ? (
           <p className="text-sm text-warn" role="alert">
             {error}
@@ -145,116 +149,27 @@ export function TrainingLinksPanel({
         ) : null}
       </form>
 
-      {pair ? (
-        <div className="space-y-3">
-          <p className="text-sm text-muted">
-            Both links below belong to <strong className="text-ink">{pair.title}</strong>. Every
-            response is saved under this training automatically.
+      {link ? (
+        <div className="space-y-2 rounded-xl border border-accent/30 bg-accent-soft/40 p-4">
+          <p className="text-sm font-semibold text-ink">Link ready: {link.title}</p>
+          <p className="break-all font-mono text-xs text-accent-deep">{link.url}</p>
+          <p className="text-xs text-muted">
+            Opens the Training Evaluation first, then a Next button opens the CSF.
           </p>
-          <LinkRow
-            label="Combined link · Evaluation then CSF (send this one)"
-            form={pair.evaluation}
-            reused={pair.reused.training_evaluation && pair.reused.csf}
-            query={`then=${pair.csf.slug}`}
-            note="After the evaluation is submitted, a Next button opens the CSF so both are answered."
-          />
-          <LinkRow
-            label="Training evaluation only"
-            form={pair.evaluation}
-            reused={pair.reused.training_evaluation}
-          />
-          <LinkRow label="Customer satisfaction (CSF) only" form={pair.csf} reused={pair.reused.csf} />
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button type="button" size="sm" onClick={() => void copy()}>
+              {copied ? 'Copied!' : 'Copy link'}
+            </Button>
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-ink transition hover:border-accent/40"
+            >
+              Open form
+            </a>
+          </div>
         </div>
-      ) : null}
-    </div>
-  )
-}
-
-function LinkRow({
-  label,
-  form,
-  reused,
-  query,
-  note,
-}: {
-  label: string
-  form: FeedbackFormRecord
-  reused: boolean
-  /** Extra query string, e.g. `then=<csf-slug>` for the combined link. */
-  query?: string
-  note?: string
-}) {
-  const [copied, setCopied] = useState(false)
-  const [showForm, setShowForm] = useState(false)
-  const url = query ? `${buildPublicFormUrl(form.slug)}?${query}` : buildPublicFormUrl(form.slug)
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      window.prompt('Copy this link:', url)
-    }
-  }
-
-  async function send() {
-    const subject = `Feedback form: ${form.trainingTitle}`
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: subject, text: `Please answer: ${form.trainingTitle}`, url })
-        return
-      } catch {
-        // cancelled or unsupported: fall through to e-mail
-      }
-    }
-    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
-      `Please answer this form:\n${url}\n\nThank you!`,
-    )}`
-  }
-
-  return (
-    <div className="space-y-3 rounded-xl border border-line/70 bg-surface/40 p-3 sm:p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-accent">
-            {label}
-            {reused ? ' · existing link reused' : ''}
-          </p>
-          <p className="mt-1 break-all font-mono text-xs text-accent-deep">{url}</p>
-          {note ? <p className="mt-1 text-xs text-muted">{note}</p> : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={() => void copy()}>
-            {copied ? 'Copied!' : 'Copy link'}
-          </Button>
-          <Button type="button" variant="secondary" size="sm" onClick={() => void send()}>
-            Send link
-          </Button>
-          <a
-            href={`${buildPublicFormUrl(form.slug)}?print=1`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-9 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-ink transition hover:border-accent/40"
-          >
-            Print form
-          </a>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => setShowForm((current) => !current)}
-          >
-            {showForm ? 'Hide form' : 'Show form'}
-          </Button>
-        </div>
-      </div>
-      {showForm ? (
-        form.formType === 'csf' ? (
-          <PublicCsfWizard form={form} preview />
-        ) : (
-          <PublicEvaluationWizard form={form} preview />
-        )
       ) : null}
     </div>
   )
