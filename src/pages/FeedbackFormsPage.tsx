@@ -12,9 +12,8 @@ import {
 } from '../lib/feedbackFormDb'
 import { buildPublicFormUrl } from '../lib/generateFormSlug'
 import { canImportData } from '../lib/permissions'
-import { CsfSectionEditor } from '../components/feedback/CsfSectionEditor'
 import type { CreateFeedbackFormInput, FeedbackFormRecord } from '../types/feedbackForm'
-import type { CsfSectionConfig, FeedbackFormType } from '../types/csfForm'
+import type { FeedbackFormType } from '../types/csfForm'
 
 const defaultTrainingWelcome =
   'Thank you for attending this DOST RO2 training. Your honest feedback helps us improve future programs.'
@@ -42,7 +41,6 @@ export function FeedbackFormsPage() {
   const [venue, setVenue] = useState('DOST RO2, Tuguegarao City')
   const [trainingDate, setTrainingDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [welcomeMessage, setWelcomeMessage] = useState(defaultCsfWelcome)
-  const [sectionConfig, setSectionConfig] = useState<CsfSectionConfig>({})
   const [creating, setCreating] = useState(false)
 
   const loadForms = useCallback(async () => {
@@ -83,7 +81,7 @@ export function FeedbackFormsPage() {
         venue: venue.trim(),
         trainingDate,
         welcomeMessage: welcomeMessage.trim() || defaultWelcome,
-        sectionConfig: formType === 'csf' ? sectionConfig : {},
+        sectionConfig: {},
       }
       const created = await createFeedbackForm(input, user?.id)
       setForms((current) => [created, ...current])
@@ -106,6 +104,22 @@ export function FeedbackFormsPage() {
     } catch {
       window.prompt('Copy this link:', url)
     }
+  }
+
+  async function handleShareLink(form: FeedbackFormRecord) {
+    const url = buildPublicFormUrl(form.slug)
+    const title = form.trainingTitle
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text: `Please answer this feedback form: ${title}`, url })
+        return
+      } catch {
+        // cancelled or unsupported: fall through to e-mail
+      }
+    }
+    const subject = encodeURIComponent(`Feedback form: ${title}`)
+    const body = encodeURIComponent(`Please answer this feedback form:\n${url}\n\nThank you!`)
+    window.location.href = `mailto:?subject=${subject}&body=${body}`
   }
 
   async function handleTogglePublish(form: FeedbackFormRecord) {
@@ -240,9 +254,6 @@ export function FeedbackFormsPage() {
                 className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
               />
             </label>
-            {formType === 'csf' ? (
-              <CsfSectionEditor value={sectionConfig} onChange={setSectionConfig} />
-            ) : null}
             <Button type="submit" disabled={creating}>
               {creating ? 'Creating…' : 'Generate share link'}
             </Button>
@@ -308,6 +319,19 @@ export function FeedbackFormsPage() {
                     >
                       Preview form
                     </a>
+                    <Button variant="secondary" size="sm" onClick={() => void handleShareLink(form)}>
+                      Send link
+                    </Button>
+                    {form.formType === 'csf' ? (
+                      <a
+                        href={`${buildPublicFormUrl(form.slug)}?print=1`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex h-9 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-ink transition hover:border-accent/40"
+                      >
+                        Print form
+                      </a>
+                    ) : null}
                     <Button
                       variant="secondary"
                       size="sm"

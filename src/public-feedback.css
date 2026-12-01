@@ -587,3 +587,99 @@
   font-size: 0.7rem;
   color: var(--muted);
 }
+
+
+/* ---- QMS 06-F03 paper replica ---- */
+.csf-paper {
+  background: #fff;
+  color: #111;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.csf-paper-head { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8rem; }
+.csf-paper-office { display: flex; gap: 0.6rem; align-items: center; }
+.csf-paper-docid { text-align: right; }
+.csf-paper-title { text-align: center; font-weight: 700; font-size: 1rem; margin: 0.6rem 0 0.4rem; }
+.csf-paper-intro { margin-bottom: 0.75rem; }
+.csf-paper-welcome { margin-bottom: 0.75rem; font-style: italic; color: #444; }
+.csf-paper-block { border-top: 3px dashed #222; padding: 0.9rem 0; }
+.csf-info { display: grid; grid-template-columns: 1.2fr 1.2fr auto; gap: 1rem; }
+@media (max-width: 640px) { .csf-info { grid-template-columns: 1fr; } }
+.csf-line { min-width: 0; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; }
+.csf-line b { white-space: nowrap; }
+.csf-line input:not([type='radio']):not([type='checkbox']) {
+  flex: 1; min-width: 0; border: 0; border-bottom: 1px solid #222; background: transparent;
+  padding: 0.2rem 0.15rem; font: inherit; outline: none; border-radius: 0; color: #111;
+}
+.csf-line input:focus { border-bottom-color: var(--accent); }
+.csf-inline-options { display: flex; gap: 1rem; flex-wrap: wrap; }
+.csf-sub { margin: 0.35rem 0; }
+.csf-class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 0.75rem; }
+.csf-others-input { width: 100%; margin-top: 0.3rem; border: 0; border-bottom: 1px solid #222; font: inherit; outline: none; background: transparent; }
+.csf-check { display: flex; align-items: flex-start; gap: 0.45rem; cursor: pointer; }
+.csf-check input { margin-top: 0.28rem; width: 1rem; height: 1rem; accent-color: #0b2a6b; flex-shrink: 0; }
+.csf-instr { margin-bottom: 0.7rem; }
+.csf-q { margin: 0.7rem 0 0.3rem; }
+.csf-opts { margin-left: 1.25rem; }
+.csf-opts-col { display: grid; gap: 0.25rem; }
+.csf-opts-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem 1rem; }
+.csf-opts-grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.25rem 1rem; }
+@media (max-width: 520px) { .csf-opts-grid3 { grid-template-columns: 1fr 1fr; } }
+.csf-provider { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; }
+.csf-provider .csf-line { min-width: 0; }
+.csf-provider .csf-line input { width: 100%; }
+@media (max-width: 640px) { .csf-provider { grid-template-columns: 1fr; } }
+.csf-legend { font-size: 0.7rem; font-weight: 700; text-align: center; margin-bottom: 0.5rem; }
+.csf-table { border: 1px solid #222; }
+.csf-table-head, .csf-table-row { display: grid; grid-template-columns: 1fr repeat(5, 2.6rem); }
+.csf-table-head { background: #fff200; border-bottom: 1px solid #222; }
+.csf-table-title { font-weight: 800; font-size: 1.15rem; text-align: center; align-self: center; padding: 0.3rem; }
+.csf-table-col { display: flex; flex-direction: column; align-items: center; justify-content: center; border-left: 1px solid #222; font-size: 0.8rem; }
+.csf-table-col span { font-size: 1.1rem; line-height: 1.2; }
+.csf-table-row { border-bottom: 1px solid #222; }
+.csf-table-row:last-child { border-bottom: 0; }
+.csf-table-text { padding: 0.3rem 0.4rem; font-size: 0.82rem; }
+.csf-table-cell { display: flex; align-items: center; justify-content: center; border-left: 1px solid #222; cursor: pointer; font-weight: 800; min-height: 2rem; }
+.csf-table-cell:hover { background: #fffbd1; }
+.csf-table-cell-on { background: #0b2a6b; color: #fff; }
+.csf-reason-q { margin-top: 0.8rem; }
+.csf-reason { width: 100%; border: 0; background: transparent; background-image: repeating-linear-gradient(transparent, transparent 1.75rem, #222 1.75rem, #222 1.8rem); font: inherit; line-height: 1.8rem; padding: 0; outline: none; resize: vertical; color: #111; }
+.csf-overall-head { margin-bottom: 0.3rem; }
+.csf-overall { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; margin: 0.6rem 0 1rem; }
+.csf-overall-cell { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.4rem 0; cursor: pointer; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 700; }
+.csf-overall-cell b { font-size: 1.1rem; }
+.csf-overall-cell-on { outline: 2px solid currentColor; background: #f4f6fb; }
+.csf-recommend { display: grid; grid-template-columns: repeat(5, 1fr); border-right: 1px solid #222; border-bottom: 1px solid #222; }
+@media (min-width: 560px) { .csf-recommend { grid-template-columns: repeat(10, 1fr); } }
+.csf-recommend-cell { display: flex; align-items: center; justify-content: center; min-height: 2.2rem; font-weight: 800; cursor: pointer; border-left: 1px solid #222; border-top: 1px solid #222; }
+.csf-recommend-cell-on { color: #fff !important; background: #0b2a6b; }
+.csf-paper-submit { display: flex; justify-content: center; margin-top: 1rem; }
+.csf-paper-thanks { text-align: center; font-weight: 800; margin-top: 1.25rem; font-size: 1.05rem; }
+
+.csf-toolbar { display: flex; justify-content: flex-end; margin-bottom: 0.6rem; }
+
+@media print {
+  @page { size: A4; margin: 8mm; }
+  html, body { background: #fff !important; }
+  .csf-noprint, .csf-paper-submit, .public-form-error { display: none !important; }
+  .public-form-shell { padding: 0 !important; margin: 0 !important; max-width: none !important; background: #fff !important; }
+  .csf-paper {
+    border: 0; border-radius: 0; padding: 0; font-size: 10px; line-height: 1.3;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .csf-paper-block { padding: 0.35rem 0; }
+  .csf-paper-title { font-size: 12px; margin: 0.2rem 0; }
+  .csf-table-title { font-size: 14px; padding: 0.1rem; }
+  .csf-table-cell { min-height: 1.3rem; }
+  .csf-table-head, .csf-table-row { grid-template-columns: 1fr repeat(5, 2.2rem); }
+  .csf-table-text { font-size: 9.5px; padding: 0.15rem 0.3rem; }
+  .csf-reason { line-height: 1.5rem; background-image: repeating-linear-gradient(transparent, transparent 1.45rem, #222 1.45rem, #222 1.5rem); }
+  .csf-overall { margin: 0.3rem 0 0.5rem; }
+  .csf-recommend-cell { min-height: 1.6rem; }
+  .csf-check input { width: 0.8rem; height: 0.8rem; }
+  .csf-paper-thanks { margin-top: 0.4rem; }
+  .csf-table, .csf-recommend, .csf-paper-block { break-inside: avoid; }
+}

@@ -1,116 +1,104 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { PublicFeedbackForm } from '../../types/feedbackForm'
 import {
   CSF_CC1_OPTIONS,
+  CSF_CC1_QUESTION,
   CSF_CC2_OPTIONS,
+  CSF_CC2_QUESTION,
   CSF_CC3_OPTIONS,
+  CSF_CC3_QUESTION,
   CSF_CLIENT_CLASSIFICATIONS,
-  CSF_SERVICE_GROUPS,
+  CSF_FORM_DOC,
+  CSF_OVERALL_KEY,
+  CSF_OVERALL_SCALE,
+  CSF_RECOMMEND_COLORS,
   CSF_SQD_SCALE,
   CSF_SQD_STATEMENTS,
   createEmptyCsfDraft,
-  resolveCsfSection,
-  type CsfSectionPartId,
   type CsfSubmissionDraft,
 } from '../../types/csfForm'
 import { submitPublicCsfForm } from '../../lib/feedbackFormDb'
 import { BrandLogo } from '../ui/BrandLogo'
+import { CsfFace } from './CsfFace'
 
 type PublicCsfWizardProps = {
   form: PublicFeedbackForm
 }
 
-type StepId = CsfSectionPartId | 'done'
-
-const STEP_ORDER: CsfSectionPartId[] = ['part1', 'part2', 'part3', 'part4', 'part5']
-
 function toggleListItem(list: string[], item: string): string[] {
   return list.includes(item) ? list.filter((value) => value !== item) : [...list, item]
 }
 
+/**
+ * Single-page replica of DOST RO2 QMS 06-F03 (Customer Satisfaction Feedback, Rev. 7).
+ * Layout, wording and field order follow the paper form.
+ */
 export function PublicCsfWizard({ form }: PublicCsfWizardProps) {
-  const [step, setStep] = useState<StepId>('part1')
   const [draft, setDraft] = useState<CsfSubmissionDraft>(() =>
     createEmptyCsfDraft(form.trainingDate),
   )
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [done, setDone] = useState(false)
 
-  const stepIndex = step === 'done' ? STEP_ORDER.length : STEP_ORDER.indexOf(step as CsfSectionPartId)
-  const progress = Math.round(((stepIndex + 1) / (STEP_ORDER.length + 1)) * 100)
-
-  const section = useMemo(() => {
-    if (step === 'done') {
-      return null
+  // ?print=1 opens the browser print dialog straight away (used by the "Print form" button).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('print') !== '1') {
+      return
     }
-    return resolveCsfSection(step, form.sectionConfig)
-  }, [step, form.sectionConfig])
+    const timer = window.setTimeout(() => window.print(), 600)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   function patch(partial: Partial<CsfSubmissionDraft>) {
     setDraft((current) => ({ ...current, ...partial }))
   }
 
-  function validateStep(current: CsfSectionPartId): boolean {
-    if (current === 'part1') {
-      if (!draft.responseDate) {
-        setError('Please enter the date of your visit or transaction.')
-        return false
-      }
-      if (draft.clientType === '') {
-        setError('Please select client type (Internal or External).')
-        return false
-      }
+  function setCc1(value: string) {
+    // Paper rule: option 4 means "Answer N/A on CC2 and CC3".
+    if (value === 'cc1_d') {
+      patch({ cc1: value, cc2: 'cc2_na', cc3: 'cc3_na' })
+    } else {
+      patch({ cc1: value })
     }
-    if (current === 'part2') {
-      if (!draft.cc1) {
-        setError('Please answer CC1 about Citizen’s Charter awareness.')
-        return false
-      }
-      if (!draft.cc2) {
-        setError('Please answer CC2 about CC visibility.')
-        return false
-      }
-      if (!draft.cc3) {
-        setError('Please answer CC3 about CC helpfulness.')
-        return false
-      }
-    }
-    if (current === 'part3') {
-      if (!draft.officeUnit.trim()) {
-        setError('Please enter the DOST RO2 office or unit.')
-        return false
-      }
-      if (draft.servicesAvailed.length === 0) {
-        setError('Please select at least one service availed.')
-        return false
-      }
-    }
-    if (current === 'part4') {
-      const missing = CSF_SQD_STATEMENTS.some((item) => draft.sqd[item.id] == null)
-      if (missing) {
-        setError('Please rate every SQD statement (or choose N/A).')
-        return false
-      }
-    }
-    if (current === 'part5') {
-      if (draft.recommendScore == null) {
-        setError('Please select a recommendation score from 0 to 10.')
-        return false
-      }
-    }
-    setError('')
-    return true
   }
 
-  async function handleSubmit() {
-    if (!validateStep('part5')) {
+  function validate(): string {
+    if (!draft.responseDate) return 'Please enter the date.'
+    if (!draft.clientType) return 'Please select Client Type (Internal or External).'
+    if (!draft.cc1) return 'Please answer CC1.'
+    if (!draft.cc2) return 'Please answer CC2.'
+    if (!draft.cc3) return 'Please answer CC3.'
+    if (CSF_SQD_STATEMENTS.some((item) => draft.sqd[item.id] == null)) {
+      return 'Please rate every SQD statement (SQD1–SQD8).'
+    }
+    const lowRated = CSF_SQD_STATEMENTS.some((item) => {
+      const value = draft.sqd[item.id]
+      return typeof value === 'number' && value <= 3
+    })
+    if (lowRated && !draft.comments.trim()) {
+      return 'You rated 1, 2 or 3 on an SQD statement. Please tell us the reason.'
+    }
+    if (draft.sqd[CSF_OVERALL_KEY] == null) return 'Please select your Overall Satisfaction (1–5).'
+    if (draft.recommendScore == null) {
+      return 'Please select how likely you are to recommend us (01–10).'
+    }
+    return ''
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    const message = validate()
+    if (message) {
+      setError(message)
       return
     }
     setSubmitting(true)
     setError('')
     try {
       await submitPublicCsfForm(form.slug, draft)
-      setStep('done')
+      setDone(true)
+      window.scrollTo({ top: 0 })
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Could not submit form.')
     } finally {
@@ -118,38 +106,14 @@ export function PublicCsfWizard({ form }: PublicCsfWizardProps) {
     }
   }
 
-  function goNext() {
-    if (step === 'done') {
-      return
-    }
-    if (!validateStep(step)) {
-      return
-    }
-    const index = STEP_ORDER.indexOf(step)
-    if (index < STEP_ORDER.length - 1) {
-      setStep(STEP_ORDER[index + 1])
-      return
-    }
-    void handleSubmit()
-  }
-
-  function goBack() {
-    if (step === 'part1' || step === 'done') {
-      return
-    }
-    const index = STEP_ORDER.indexOf(step as CsfSectionPartId)
-    setStep(STEP_ORDER[index - 1])
-    setError('')
-  }
-
-  if (step === 'done') {
+  if (done) {
     return (
       <div className="public-form-shell csf-form-shell">
         <div className="public-form-card csf-form-card public-form-success">
           <div className="public-form-success-icon" aria-hidden="true">
             ✓
           </div>
-          <h1 className="csf-form-hero-title">Thank you!</h1>
+          <h1 className="csf-form-hero-title">{CSF_FORM_DOC.thanks}</h1>
           <p className="public-form-lead">
             Your customer satisfaction feedback has been received. This helps DOST RO2 serve you
             better.
@@ -159,284 +123,346 @@ export function PublicCsfWizard({ form }: PublicCsfWizardProps) {
     )
   }
 
+  const ratingOf = (id: string) => draft.sqd[id]
+
   return (
     <div className="public-form-shell csf-form-shell">
-      <header className="csf-form-banner">
-        <div className="csf-form-banner-inner">
-          <BrandLogo size="sm" withBackground className="h-10 w-10 shrink-0" />
-          <div>
-            <p className="csf-form-doc-id">QMS 06-F03 · Customer Satisfaction Feedback</p>
-            <h1 className="csf-form-hero-title">Help us serve you better!</h1>
-            <p className="csf-form-hero-sub">{form.trainingTitle}</p>
-          </div>
-        </div>
-        {form.welcomeMessage ? <p className="csf-form-welcome">{form.welcomeMessage}</p> : null}
-      </header>
-
-      <div className="public-form-progress">
-        <div className="public-form-progress-fill" style={{ width: `${progress}%` }} />
+      <div className="csf-noprint csf-toolbar">
+        <button
+          type="button"
+          className="public-form-btn public-form-btn-secondary"
+          onClick={() => window.print()}
+        >
+          Print / Save as PDF
+        </button>
       </div>
-
-      <div className="public-form-card csf-form-card">
-        {section ? (
-          <>
-            <h2 className="public-form-title">{section.title}</h2>
-            <p className="public-form-muted">{section.description}</p>
-          </>
-        ) : null}
-
-        {step === 'part1' ? (
-          <div className="csf-form-section">
-            <div className="public-form-grid">
-              <label className="public-form-field">
-                <span>Name (optional)</span>
-                <input
-                  value={draft.name}
-                  onChange={(event) => patch({ name: event.target.value })}
-                />
-              </label>
-              <label className="public-form-field">
-                <span>Age (optional)</span>
-                <input
-                  value={draft.age}
-                  onChange={(event) => patch({ age: event.target.value })}
-                />
-              </label>
-              <label className="public-form-field">
-                <span>Sex</span>
-                <select
-                  value={draft.sex}
-                  onChange={(event) =>
-                    patch({ sex: event.target.value as CsfSubmissionDraft['sex'] })
-                  }
-                  className="h-11 rounded-xl border border-line bg-card px-3"
-                >
-                  <option value="">Select</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                </select>
-              </label>
-              <label className="public-form-field">
-                <span>Date</span>
-                <input
-                  type="date"
-                  required
-                  value={draft.responseDate}
-                  onChange={(event) => patch({ responseDate: event.target.value })}
-                />
-              </label>
+      <form className="csf-paper" onSubmit={handleSubmit} noValidate>
+        <header className="csf-paper-head">
+          <div className="csf-paper-office">
+            <BrandLogo size="sm" withBackground className="h-10 w-10 shrink-0" />
+            <div>
+              <p>{CSF_FORM_DOC.office}</p>
+              <p>{CSF_FORM_DOC.region}</p>
+              <p>{CSF_FORM_DOC.city}</p>
             </div>
-            <label className="public-form-field public-form-field-block">
-              <span>Address (optional)</span>
+          </div>
+          <div className="csf-paper-docid">
+            <p>{CSF_FORM_DOC.code}</p>
+            <p>{CSF_FORM_DOC.revision}</p>
+            <p>{CSF_FORM_DOC.revisionDate}</p>
+          </div>
+        </header>
+
+        <h1 className="csf-paper-title">{CSF_FORM_DOC.title}</h1>
+        <p className="csf-paper-intro">{CSF_FORM_DOC.intro}</p>
+        {form.welcomeMessage ? <p className="csf-paper-welcome">{form.welcomeMessage}</p> : null}
+
+        <section className="csf-paper-block csf-info">
+          <div className="csf-info-left">
+            <label className="csf-line">
+              <b>Name</b>
               <input
-                value={draft.address}
-                onChange={(event) => patch({ address: event.target.value })}
+                value={draft.name}
+                onChange={(e) => patch({ name: e.target.value })}
+                placeholder="(optional)"
               />
             </label>
-            <fieldset className="csf-check-group">
-              <legend>Client classification (check all that apply)</legend>
+            <label className="csf-line">
+              <b>Age</b>
+              <input
+                inputMode="numeric"
+                value={draft.age}
+                onChange={(e) => patch({ age: e.target.value })}
+              />
+            </label>
+            <label className="csf-line">
+              <b>Contact No.</b>
+              <input
+                inputMode="tel"
+                value={draft.contactNo}
+                onChange={(e) => patch({ contactNo: e.target.value })}
+                placeholder="09"
+              />
+            </label>
+            <div className="csf-line">
+              <b>Sex</b>
+              <span className="csf-inline-options">
+                <Check
+                  type="radio"
+                  name="sex"
+                  checked={draft.sex === 'male'}
+                  onChange={() => patch({ sex: 'male' })}
+                  label="Male"
+                />
+                <Check
+                  type="radio"
+                  name="sex"
+                  checked={draft.sex === 'female'}
+                  onChange={() => patch({ sex: 'female' })}
+                  label="Female"
+                />
+              </span>
+            </div>
+            <label className="csf-line">
+              <b>Address</b>
+              <input value={draft.address} onChange={(e) => patch({ address: e.target.value })} />
+            </label>
+          </div>
+
+          <div className="csf-info-mid">
+            <label className="csf-line">
+              <b>Date:</b>
+              <input
+                type="date"
+                required
+                value={draft.responseDate}
+                onChange={(e) => patch({ responseDate: e.target.value })}
+              />
+            </label>
+            <p className="csf-sub">
+              <b>Client Classification:</b>
+            </p>
+            <div className="csf-class-grid">
               {CSF_CLIENT_CLASSIFICATIONS.map((item) => (
-                <label key={item} className="csf-check-row">
-                  <input
-                    type="checkbox"
-                    checked={draft.clientClassifications.includes(item)}
-                    onChange={() =>
-                      patch({
-                        clientClassifications: toggleListItem(draft.clientClassifications, item),
-                      })
-                    }
-                  />
-                  <span>{item}</span>
-                </label>
+                <Check
+                  key={item}
+                  type="checkbox"
+                  checked={draft.clientClassifications.includes(item)}
+                  onChange={() =>
+                    patch({
+                      clientClassifications: toggleListItem(draft.clientClassifications, item),
+                    })
+                  }
+                  label={item === 'Others' ? 'Others:' : item}
+                />
               ))}
-            </fieldset>
-            <fieldset className="csf-check-group">
-              <legend>Client type</legend>
-              <label className="csf-check-row">
-                <input
-                  type="radio"
-                  name="clientType"
-                  checked={draft.clientType === 'internal'}
-                  onChange={() => patch({ clientType: 'internal' })}
-                />
-                <span>Internal</span>
-              </label>
-              <label className="csf-check-row">
-                <input
-                  type="radio"
-                  name="clientType"
-                  checked={draft.clientType === 'external'}
-                  onChange={() => patch({ clientType: 'external' })}
-                />
-                <span>External</span>
-              </label>
-            </fieldset>
+            </div>
+            {draft.clientClassifications.includes('Others') ? (
+              <input
+                className="csf-others-input"
+                aria-label="Others (specify)"
+                value={draft.classificationOther}
+                onChange={(e) => patch({ classificationOther: e.target.value })}
+              />
+            ) : null}
           </div>
-        ) : null}
 
-        {step === 'part2' ? (
-          <div className="csf-form-section csf-cc-section">
-            <QuestionBlock
-              code="CC1"
-              label="Which best describes your awareness of a Citizen’s Charter (CC)?"
-              options={CSF_CC1_OPTIONS}
-              value={draft.cc1}
-              onChange={(value) => patch({ cc1: value })}
+          <div className="csf-info-right">
+            <p className="csf-sub">
+              <b>Client Type:</b>
+            </p>
+            <Check
+              type="radio"
+              name="clientType"
+              checked={draft.clientType === 'internal'}
+              onChange={() => patch({ clientType: 'internal' })}
+              label="Internal"
             />
-            <QuestionBlock
-              code="CC2"
-              label="If aware of CC, how easy was it to find or see in this office?"
-              options={CSF_CC2_OPTIONS}
-              value={draft.cc2}
-              onChange={(value) => patch({ cc2: value })}
-            />
-            <QuestionBlock
-              code="CC3"
-              label="How much did the Citizen’s Charter help you with your transaction?"
-              options={CSF_CC3_OPTIONS}
-              value={draft.cc3}
-              onChange={(value) => patch({ cc3: value })}
+            <Check
+              type="radio"
+              name="clientType"
+              checked={draft.clientType === 'external'}
+              onChange={() => patch({ clientType: 'external' })}
+              label="External"
             />
           </div>
-        ) : null}
+        </section>
 
-        {step === 'part3' ? (
-          <div className="csf-form-section">
-            <label className="public-form-field public-form-field-block">
-              <span>DOST RO2 office / unit provider</span>
+        <section className="csf-paper-block">
+          <p className="csf-instr">
+            <b>INSTRUCTIONS:</b> {CSF_FORM_DOC.ccInstructions}
+          </p>
+
+          <p className="csf-q">CC1: {CSF_CC1_QUESTION}</p>
+          <div className="csf-opts csf-opts-col">
+            {CSF_CC1_OPTIONS.map((o) => (
+              <Check
+                key={o.id}
+                type="radio"
+                name="cc1"
+                checked={draft.cc1 === o.id}
+                onChange={() => setCc1(o.id)}
+                label={o.label}
+              />
+            ))}
+          </div>
+
+          <p className="csf-q">CC2: {CSF_CC2_QUESTION}</p>
+          <div className="csf-opts csf-opts-grid3">
+            {CSF_CC2_OPTIONS.map((o) => (
+              <Check
+                key={o.id}
+                type="radio"
+                name="cc2"
+                checked={draft.cc2 === o.id}
+                onChange={() => patch({ cc2: o.id })}
+                label={o.label}
+              />
+            ))}
+          </div>
+
+          <p className="csf-q">CC3: {CSF_CC3_QUESTION}</p>
+          <div className="csf-opts csf-opts-grid2">
+            {CSF_CC3_OPTIONS.map((o) => (
+              <Check
+                key={o.id}
+                type="radio"
+                name="cc3"
+                checked={draft.cc3 === o.id}
+                onChange={() => patch({ cc3: o.id })}
+                label={o.label}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="csf-paper-block">
+          <div className="csf-provider">
+            <label className="csf-line">
+              <b>DOST 02 Office/Unit Provider:</b>
               <input
                 value={draft.officeUnit}
-                onChange={(event) => patch({ officeUnit: event.target.value })}
-                placeholder="e.g. TSSD, PSTO Cagayan"
+                onChange={(e) => patch({ officeUnit: e.target.value })}
               />
             </label>
-            <label className="public-form-field public-form-field-block">
-              <span>Name of DOST RO2 employee (optional)</span>
+            <label className="csf-line">
+              <b>DOST 02 Employee Name:</b>
               <input
                 value={draft.employeeName}
-                onChange={(event) => patch({ employeeName: event.target.value })}
+                onChange={(e) => patch({ employeeName: e.target.value })}
               />
             </label>
-            {CSF_SERVICE_GROUPS.map((group) => (
-              <fieldset key={group.id} className="csf-check-group">
-                <legend>{group.title}</legend>
-                {group.services.map((service) => (
-                  <label key={service} className="csf-check-row">
-                    <input
-                      type="checkbox"
-                      checked={draft.servicesAvailed.includes(service)}
-                      onChange={() =>
-                        patch({
-                          servicesAvailed: toggleListItem(draft.servicesAvailed, service),
-                        })
-                      }
-                    />
-                    <span>{service}</span>
-                  </label>
-                ))}
-              </fieldset>
-            ))}
           </div>
-        ) : null}
+          <label className="csf-line csf-purpose">
+            <b>Purpose of your visit:</b>
+            <input
+              value={draft.purposeOfVisit}
+              onChange={(e) => patch({ purposeOfVisit: e.target.value })}
+            />
+          </label>
+        </section>
 
-        {step === 'part4' ? (
-          <div className="csf-form-section">
-            <div className="csf-sqd-header">Criteria · SQD0 – SQD8</div>
-            {CSF_SQD_STATEMENTS.map((statement, index) => (
-              <div key={statement.id} className="csf-sqd-row">
-                <p className="csf-sqd-label">
-                  <span className="csf-sqd-code">{statement.id.toUpperCase()}</span>
-                  {statement.label}
-                </p>
-                <div className="csf-sqd-scale" role="radiogroup" aria-label={statement.label}>
-                  {CSF_SQD_SCALE.map((scale) => (
-                    <label
-                      key={scale.value}
-                      className={[
-                        'csf-sqd-option',
-                        draft.sqd[statement.id] === scale.value ? 'csf-sqd-option-selected' : '',
-                      ].join(' ')}
-                    >
-                      <input
-                        type="radio"
-                        name={statement.id}
-                        className="sr-only"
-                        checked={draft.sqd[statement.id] === scale.value}
-                        onChange={() =>
-                          patch({ sqd: { ...draft.sqd, [statement.id]: scale.value } })
-                        }
-                      />
-                      <span className="csf-sqd-emoji" aria-hidden="true">
-                        {scale.emoji}
-                      </span>
-                      <span className="csf-sqd-num">{scale.value}</span>
-                    </label>
-                  ))}
-                  <label
-                    className={[
-                      'csf-sqd-option csf-sqd-na',
-                      draft.sqd[statement.id] === 'na' ? 'csf-sqd-option-selected' : '',
-                    ].join(' ')}
-                  >
-                    <input
-                      type="radio"
-                      name={statement.id}
-                      className="sr-only"
-                      checked={draft.sqd[statement.id] === 'na'}
-                      onChange={() => patch({ sqd: { ...draft.sqd, [statement.id]: 'na' } })}
-                    />
-                    N/A
-                  </label>
+        <section className="csf-paper-block">
+          <p className="csf-instr">
+            <b>INSTRUCTIONS:</b> {CSF_FORM_DOC.sqdInstructions}
+          </p>
+          <p className="csf-legend">{CSF_FORM_DOC.sqdLegend}</p>
+
+          <div className="csf-table" role="table" aria-label="Service quality dimensions">
+            <div className="csf-table-head" role="row">
+              <div className="csf-table-title" role="columnheader">
+                STATEMENT/S
+              </div>
+              {CSF_SQD_SCALE.map((s) => (
+                <div key={s.value} className="csf-table-col" role="columnheader" title={s.label}>
+                  <CsfFace value={s.value} size={28} />
+                  <b>{s.value}</b>
                 </div>
-                {index === 0 ? (
-                  <p className="csf-sqd-legend">
-                    1 = Strongly Disagree · 5 = Strongly Agree · N/A = Not applicable
-                  </p>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        {step === 'part5' ? (
-          <div className="csf-form-section">
-            <label className="public-form-field public-form-field-block">
-              <span>Suggestions / comments (optional)</span>
-              <textarea
-                rows={4}
-                value={draft.comments}
-                onChange={(event) => patch({ comments: event.target.value })}
-                placeholder="How can we improve our services?"
-              />
-            </label>
-            <fieldset className="csf-nps">
-              <legend>
-                On a scale of 0–10, how likely are you to recommend DOST RO2 programs and services?
-              </legend>
-              <div className="csf-nps-grid">
-                {Array.from({ length: 11 }, (_, score) => (
+              ))}
+            </div>
+            {CSF_SQD_STATEMENTS.map((statement) => (
+              <div
+                key={statement.id}
+                className="csf-table-row"
+                role="radiogroup"
+                aria-label={statement.label}
+              >
+                <div className="csf-table-text" role="cell">
+                  <b>{statement.id.toUpperCase()}.</b> {statement.label}
+                </div>
+                {CSF_SQD_SCALE.map((s) => (
                   <label
-                    key={score}
+                    key={s.value}
                     className={[
-                      'csf-nps-cell',
-                      draft.recommendScore === score ? 'csf-nps-cell-selected' : '',
+                      'csf-table-cell',
+                      ratingOf(statement.id) === s.value ? 'csf-table-cell-on' : '',
                     ].join(' ')}
                   >
                     <input
                       type="radio"
-                      name="nps"
                       className="sr-only"
-                      checked={draft.recommendScore === score}
-                      onChange={() => patch({ recommendScore: score })}
+                      name={statement.id}
+                      aria-label={`${statement.id.toUpperCase()} ${s.value} ${s.label}`}
+                      checked={ratingOf(statement.id) === s.value}
+                      onChange={() => patch({ sqd: { ...draft.sqd, [statement.id]: s.value } })}
                     />
-                    {String(score).padStart(2, '0')}
+                    <span aria-hidden="true">{ratingOf(statement.id) === s.value ? '✓' : ''}</span>
                   </label>
                 ))}
               </div>
-              <p className="csf-nps-hint">0 = Not at all likely · 10 = Extremely likely</p>
-            </fieldset>
+            ))}
           </div>
-        ) : null}
+
+          <p className="csf-q csf-reason-q">
+            <b>{CSF_FORM_DOC.lowRatingPrompt}</b>
+          </p>
+          <textarea
+            className="csf-reason"
+            rows={4}
+            value={draft.comments}
+            onChange={(e) => patch({ comments: e.target.value })}
+            aria-label="Reason for a rating of 1, 2 or 3"
+          />
+        </section>
+
+        <section className="csf-paper-block">
+          <p className="csf-overall-head">
+            <b>{CSF_FORM_DOC.title}</b>
+          </p>
+          <p className="csf-q">
+            <b>{CSF_FORM_DOC.overallPrompt}</b>
+          </p>
+          <div className="csf-overall" role="radiogroup" aria-label="Overall satisfaction">
+            {CSF_OVERALL_SCALE.map((s) => {
+              const selected = draft.sqd[CSF_OVERALL_KEY] === s.value
+              return (
+                <label
+                  key={s.value}
+                  className={['csf-overall-cell', selected ? 'csf-overall-cell-on' : ''].join(' ')}
+                  style={{ color: s.color }}
+                >
+                  <input
+                    type="radio"
+                    className="sr-only"
+                    name="overall"
+                    checked={selected}
+                    onChange={() => patch({ sqd: { ...draft.sqd, [CSF_OVERALL_KEY]: s.value } })}
+                  />
+                  <b>{s.value}</b>
+                  <span>{s.label}</span>
+                </label>
+              )
+            })}
+          </div>
+
+          <p className="csf-q">
+            <b>{CSF_FORM_DOC.recommendPrompt}</b>
+          </p>
+          <div className="csf-recommend" role="radiogroup" aria-label="Likelihood to recommend">
+            {Array.from({ length: 10 }, (_, index) => {
+              const score = index + 1
+              const selected = draft.recommendScore === score
+              return (
+                <label
+                  key={score}
+                  className={['csf-recommend-cell', selected ? 'csf-recommend-cell-on' : ''].join(
+                    ' ',
+                  )}
+                  style={{ color: CSF_RECOMMEND_COLORS[index] }}
+                >
+                  <input
+                    type="radio"
+                    className="sr-only"
+                    name="recommend"
+                    checked={selected}
+                    onChange={() => patch({ recommendScore: score })}
+                  />
+                  {String(score).padStart(2, '0')}
+                </label>
+              )
+            })}
+          </div>
+        </section>
 
         {error ? (
           <p className="public-form-error" role="alert">
@@ -444,60 +470,38 @@ export function PublicCsfWizard({ form }: PublicCsfWizardProps) {
           </p>
         ) : null}
 
-        <div className="public-form-actions">
-          <button type="button" className="public-form-btn public-form-btn-secondary" onClick={goBack}>
-            Back
-          </button>
+        <div className="csf-paper-submit">
           <button
-            type="button"
+            type="submit"
             className="public-form-btn public-form-btn-primary"
             disabled={submitting}
-            onClick={goNext}
           >
-            {step === 'part5' ? (submitting ? 'Submitting…' : 'Submit feedback') : 'Continue'}
+            {submitting ? 'Submitting…' : 'Submit feedback'}
           </button>
         </div>
-      </div>
+        <p className="csf-paper-thanks">{CSF_FORM_DOC.thanks}</p>
+      </form>
     </div>
   )
 }
 
-function QuestionBlock({
-  code,
-  label,
-  options,
-  value,
+function Check({
+  type,
+  name,
+  checked,
   onChange,
+  label,
 }: {
-  code: string
+  type: 'radio' | 'checkbox'
+  name?: string
+  checked: boolean
+  onChange: () => void
   label: string
-  options: readonly { id: string; label: string }[]
-  value: string
-  onChange: (id: string) => void
 }) {
   return (
-    <fieldset className="csf-question-block">
-      <legend>
-        <span className="csf-question-code">{code}</span> {label}
-      </legend>
-      <div className="csf-option-list">
-        {options.map((option) => (
-          <label
-            key={option.id}
-            className={['csf-option-row', value === option.id ? 'csf-option-row-selected' : ''].join(
-              ' ',
-            )}
-          >
-            <input
-              type="radio"
-              name={code}
-              checked={value === option.id}
-              onChange={() => onChange(option.id)}
-            />
-            <span>{option.label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <label className="csf-check">
+      <input type={type} name={name} checked={checked} onChange={onChange} />
+      <span>{label}</span>
+    </label>
   )
 }
