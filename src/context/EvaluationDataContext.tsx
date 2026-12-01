@@ -68,9 +68,11 @@ export function EvaluationDataProvider({ children }: { children: ReactNode }) {
   const [importBatches, setImportBatches] = useState<ImportBatchRecord[]>([])
   const [isLoadingBatches, setIsLoadingBatches] = useState(false)
 
-  const refreshFromDatabase = useCallback(async () => {
-    setIsLoading(true)
-    setLoadError('')
+  const loadFromDatabase = useCallback(async (silent: boolean) => {
+    if (!silent) {
+      setIsLoading(true)
+      setLoadError('')
+    }
 
     try {
       const data = await fetchEvaluationsFromSupabase()
@@ -81,16 +83,47 @@ export function EvaluationDataProvider({ children }: { children: ReactNode }) {
           ? `Supabase — ${data.length} evaluation${data.length === 1 ? '' : 's'}`
           : 'Supabase — no evaluations yet',
       )
+      setLoadError('')
     } catch (error) {
+      if (silent) {
+        // Background refresh: keep what is already on screen.
+        console.warn('Background refresh failed:', error)
+        return
+      }
       const message = error instanceof Error ? error.message : 'Could not load evaluations.'
       setLoadError(message)
       setRows([])
       setHasUploads(false)
       setSourceLabel('Database unavailable')
     } finally {
-      setIsLoading(false)
+      if (!silent) {
+        setIsLoading(false)
+      }
     }
   }, [])
+
+  const refreshFromDatabase = useCallback(() => loadFromDatabase(false), [loadFromDatabase])
+
+  // New online-form responses arrive while the dashboard is open: reload quietly when the tab
+  // regains focus and every 30 seconds.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return
+    }
+    const reload = () => {
+      if (document.visibilityState === 'visible') {
+        void loadFromDatabase(true)
+      }
+    }
+    const timer = window.setInterval(reload, 30_000)
+    window.addEventListener('focus', reload)
+    document.addEventListener('visibilitychange', reload)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', reload)
+      document.removeEventListener('visibilitychange', reload)
+    }
+  }, [isAuthenticated, loadFromDatabase])
 
   const refreshImportBatches = useCallback(async () => {
     if (!isAuthenticated) {

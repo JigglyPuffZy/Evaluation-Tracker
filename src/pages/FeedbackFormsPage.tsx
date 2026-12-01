@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -15,11 +15,8 @@ import {
 } from '../lib/feedbackFormDb'
 import { buildPublicFormUrl } from '../lib/generateFormSlug'
 import { canImportData } from '../lib/permissions'
-import type { CreateFeedbackFormInput, FeedbackFormRecord } from '../types/feedbackForm'
+import type { FeedbackFormRecord } from '../types/feedbackForm'
 import type { FeedbackFormType } from '../types/csfForm'
-
-const defaultTrainingWelcome =
-  'Thank you for attending this DOST RO2 training. Your honest feedback helps us improve future programs.'
 
 const defaultCsfWelcome =
   'This survey measures your satisfaction with our service. Your personal information will be kept confidential and used only to improve DOST RO2 services.'
@@ -39,11 +36,6 @@ export function FeedbackFormsPage() {
   const [error, setError] = useState('')
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
 
-  const [formType, setFormType] = useState<FeedbackFormType>('csf')
-  const [trainingTitle, setTrainingTitle] = useState('')
-  const [venue, setVenue] = useState('DOST RO2, Tuguegarao City')
-  const [trainingDate, setTrainingDate] = useState(() => new Date().toISOString().slice(0, 10))
-  const [welcomeMessage, setWelcomeMessage] = useState(defaultCsfWelcome)
   const [creating, setCreating] = useState(false)
   const [shownCsf, setShownCsf] = useState<FeedbackFormRecord | null>(null)
 
@@ -67,37 +59,6 @@ export function FeedbackFormsPage() {
   useEffect(() => {
     void loadForms()
   }, [loadForms])
-
-  async function handleCreate(event: FormEvent) {
-    event.preventDefault()
-    if (!canManage || !trainingTitle.trim()) {
-      return
-    }
-
-    setCreating(true)
-    setError('')
-    try {
-      const defaultWelcome =
-        formType === 'csf' ? defaultCsfWelcome : defaultTrainingWelcome
-      const input: CreateFeedbackFormInput = {
-        formType,
-        trainingTitle: trainingTitle.trim(),
-        venue: venue.trim(),
-        trainingDate,
-        welcomeMessage: welcomeMessage.trim() || defaultWelcome,
-        sectionConfig: {},
-      }
-      const created = await createFeedbackForm(input, user?.id)
-      setForms((current) => [created, ...current])
-      setTrainingTitle('')
-      setVenue('')
-      setWelcomeMessage(formType === 'csf' ? defaultCsfWelcome : defaultTrainingWelcome)
-    } catch (createError) {
-      setError(createError instanceof Error ? createError.message : 'Could not create form.')
-    } finally {
-      setCreating(false)
-    }
-  }
 
   async function handleQuickCreateCsf() {
     if (!canManage || creating) {
@@ -209,94 +170,16 @@ export function FeedbackFormsPage() {
       </Section>
 
       <Section
-        title="General CSF or other forms"
-        description="Click Customer Satisfaction (CSF) to create the form right away, or choose Training evaluation to fill in its details."
+        title="General CSF (not tied to a training)"
+        description="For walk-in service feedback. The form appears right below once it is created. For a training, use the box above instead."
       >
-          <form onSubmit={handleCreate} className="space-y-4">
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium text-ink">Form template</legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <button
-                  type="button"
-                  disabled={!canManage || creating}
-                  onClick={() => void handleQuickCreateCsf()}
-                  className="flex cursor-pointer flex-col rounded-xl border border-line bg-card px-3 py-2.5 text-left text-sm transition hover:border-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <span className="font-semibold text-ink">{FORM_TYPE_LABELS.csf}</span>
-                  <span className="mt-0.5 text-xs text-muted">
-                    {creating ? 'Creating form…' : 'QMS 06-F03 · click to show the form below'}
-                  </span>
-                </button>
-                <label
-                  className={[
-                    'flex cursor-pointer flex-col rounded-xl border px-3 py-2.5 text-sm transition',
-                    formType === 'training_evaluation'
-                      ? 'border-accent bg-accent-soft/60 ring-2 ring-accent/15'
-                      : 'border-line bg-card hover:border-accent/30',
-                  ].join(' ')}
-                >
-                  <span className="font-semibold text-ink">{FORM_TYPE_LABELS.training_evaluation}</span>
-                  <span className="mt-0.5 text-xs text-muted">Parts I–VI, 1–4 scale</span>
-                  <input
-                    type="radio"
-                    name="formType"
-                    className="sr-only"
-                    checked={formType === 'training_evaluation'}
-                    onChange={() => {
-                      setFormType('training_evaluation')
-                      setTrainingTitle('')
-                      setWelcomeMessage(defaultTrainingWelcome)
-                    }}
-                  />
-                </label>
-              </div>
-            </fieldset>
-            {formType === 'training_evaluation' ? (
-              <>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-ink">Training title</span>
-              <input
-                required
-                value={trainingTitle}
-                onChange={(event) => setTrainingTitle(event.target.value)}
-                placeholder="e.g. RSTW 2026 — Smart Agriculture"
-                className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
-              />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-ink">Venue</span>
-              <input
-                value={venue}
-                onChange={(event) => setVenue(event.target.value)}
-                placeholder="e.g. DOST RO2 Training Hall"
-                className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
-              />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-ink">Training date</span>
-              <input
-                required
-                type="date"
-                value={trainingDate}
-                onChange={(event) => setTrainingDate(event.target.value)}
-                className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
-              />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-ink">Welcome message</span>
-              <textarea
-                rows={3}
-                value={welcomeMessage}
-                onChange={(event) => setWelcomeMessage(event.target.value)}
-                className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/15"
-              />
-            </label>
-            <Button type="submit" disabled={creating}>
-              {creating ? 'Creating…' : 'Generate share link'}
-            </Button>
-              </>
-            ) : null}
-          </form>
+          <Button
+            type="button"
+            disabled={!canManage || creating}
+            onClick={() => void handleQuickCreateCsf()}
+          >
+            {creating ? 'Creating form…' : 'Create general CSF form'}
+          </Button>
           {shownCsf ? (
             <div className="mt-4 space-y-3 rounded-2xl border border-line bg-surface/40 p-3 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">

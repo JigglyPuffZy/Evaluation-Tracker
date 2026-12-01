@@ -133,15 +133,17 @@ export function PublicCsfWizard({ form, preview = false }: PublicCsfWizardProps)
 
   return (
     <div className="public-form-shell csf-form-shell">
-      <div className="csf-noprint csf-toolbar">
-        <button
-          type="button"
-          className="public-form-btn public-form-btn-secondary"
-          onClick={() => window.print()}
-        >
-          Print / Save as PDF
-        </button>
-      </div>
+      {preview ? null : (
+        <div className="csf-noprint csf-toolbar">
+          <button
+            type="button"
+            className="public-form-btn public-form-btn-secondary"
+            onClick={() => window.print()}
+          >
+            Print / Save as PDF
+          </button>
+        </div>
+      )}
       <form className="csf-paper" onSubmit={handleSubmit} noValidate>
         <header className="csf-paper-head">
           <div className="csf-paper-office">
