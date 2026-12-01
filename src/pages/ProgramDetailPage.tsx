@@ -213,7 +213,12 @@ export function ProgramDetailPage() {
           </Section>
           {csfs.length > 0 ? (
             <Section title="Respondents" description="Open a person to see their CSF.">
-              <TrainingRespondents rows={trainingRows} csfs={csfs} csfError={csfError} />
+              <TrainingRespondents
+              trainingTitle={trainingTitle}
+              rows={trainingRows}
+              csfs={csfs}
+              csfError={csfError}
+            />
             </Section>
           ) : null}
         </>
@@ -410,7 +415,12 @@ export function ProgramDetailPage() {
             title="Respondents"
             description="Who evaluated this training. Open a person to see their evaluation and their CSF."
           >
-            <TrainingRespondents rows={trainingRows} csfs={csfs} csfError={csfError} />
+            <TrainingRespondents
+              trainingTitle={trainingTitle}
+              rows={trainingRows}
+              csfs={csfs}
+              csfError={csfError}
+            />
           </Section>
 
           <Section

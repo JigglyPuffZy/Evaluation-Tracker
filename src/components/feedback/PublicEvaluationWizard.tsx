@@ -19,6 +19,9 @@ type PublicEvaluationWizardProps = {
   preview?: boolean
   /** Slug of the form to open after a successful submit (the CSF of the same training). */
   nextSlug?: string
+  /** Show an already submitted response (staff view): filled in, not editable. */
+  initial?: EvaluationRow
+  readOnly?: boolean
 }
 
 /**
@@ -29,24 +32,29 @@ export function PublicEvaluationWizard({
   form,
   preview = false,
   nextSlug,
+  initial,
+  readOnly = false,
 }: PublicEvaluationWizardProps) {
-  const [draft, setDraft] = useState<EvaluationRow>(() => ({
-    ...createEmptyEvaluationDraft(form),
-    // Shared with the CSF that follows, so staff can open this person's evaluation and CSF together.
-    respondent_token: crypto.randomUUID(),
-  }))
+  const [draft, setDraft] = useState<EvaluationRow>(
+    () =>
+      initial ?? {
+        ...createEmptyEvaluationDraft(form),
+        // Shared with the CSF that follows, so staff can open this person's evaluation and CSF together.
+        respondent_token: crypto.randomUUID(),
+      },
+  )
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
 
   // ?print=1 opens the browser print dialog straight away.
   useEffect(() => {
-    if (preview || new URLSearchParams(window.location.search).get('print') !== '1') {
+    if (preview || readOnly || new URLSearchParams(window.location.search).get('print') !== '1') {
       return
     }
     const timer = window.setTimeout(() => window.print(), 600)
     return () => window.clearTimeout(timer)
-  }, [preview])
+  }, [preview, readOnly])
 
   function updateField<K extends keyof EvaluationRow>(key: K, value: EvaluationRow[K]) {
     setDraft((current) => ({ ...current, [key]: value }))
@@ -114,7 +122,7 @@ export function PublicEvaluationWizard({
 
   return (
     <div className="public-form-shell csf-form-shell">
-      {preview ? null : (
+      {preview || readOnly ? null : (
         <div className="csf-noprint csf-toolbar">
           <button
             type="button"
@@ -126,7 +134,12 @@ export function PublicEvaluationWizard({
         </div>
       )}
 
-      <form className="csf-paper eval-paper" onSubmit={handleSubmit} noValidate>
+      <form
+        className={['csf-paper eval-paper', readOnly ? 'csf-readonly' : ''].join(' ')}
+        onSubmit={handleSubmit}
+        noValidate
+      >
+        <fieldset disabled={readOnly} className="csf-fieldset">
         <h1 className="csf-paper-title eval-title">{EVAL_FORM_DOC.title}</h1>
         {form.welcomeMessage ? <p className="csf-paper-welcome">{form.welcomeMessage}</p> : null}
 
@@ -236,21 +249,25 @@ export function PublicEvaluationWizard({
           />
         </section>
 
+        </fieldset>
+
         {error ? (
           <p className="public-form-error" role="alert">
             {error}
           </p>
         ) : null}
 
-        <div className="csf-paper-submit">
-          <button
-            type="submit"
-            className="public-form-btn public-form-btn-primary"
-            disabled={submitting}
-          >
-            {submitting ? 'Submitting…' : 'Submit evaluation'}
-          </button>
-        </div>
+        {readOnly ? null : (
+          <div className="csf-paper-submit">
+            <button
+              type="submit"
+              className="public-form-btn public-form-btn-primary"
+              disabled={submitting}
+            >
+              {submitting ? 'Submitting…' : 'Submit evaluation'}
+            </button>
+          </div>
+        )}
         <p className="eval-footer">{EVAL_FORM_DOC.footer}</p>
       </form>
     </div>

@@ -1,20 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { TrainingCsfResponse } from '../../lib/feedbackFormDb'
 import { getRowOverallAverage } from '../../lib/evaluationRow'
-import {
-  CSF_CC1_OPTIONS,
-  CSF_CC2_OPTIONS,
-  CSF_CC3_OPTIONS,
-  CSF_OVERALL_KEY,
-  CSF_SQD_STATEMENTS,
-  type CsfSubmissionDraft,
-} from '../../types/csfForm'
-import {
-  EVAL_FORM_PARTS,
-  PART_VI_SECTION,
-  RATING_FIELD_LABELS,
-  type EvaluationRow,
-} from '../../types/evaluation'
+import { PublicCsfWizard } from '../feedback/PublicCsfWizard'
+import { PublicEvaluationWizard } from '../feedback/PublicEvaluationWizard'
+import type { PublicFeedbackForm } from '../../types/feedbackForm'
+import type { EvaluationRow } from '../../types/evaluation'
 
 type Respondent = {
   key: string
@@ -104,18 +94,21 @@ function formatWhen(value: string): string {
     : date.toLocaleDateString(undefined, { dateStyle: 'medium' })
 }
 
-function optionLabel(options: readonly { id: string; label: string }[], id: string): string {
-  return options.find((option) => option.id === id)?.label ?? (id || '—')
-}
-
 type TrainingRespondentsProps = {
+  trainingTitle: string
   rows: EvaluationRow[]
   csfs: TrainingCsfResponse[]
   csfError: string
 }
 
-export function TrainingRespondents({ rows, csfs, csfError }: TrainingRespondentsProps) {
+export function TrainingRespondents({
+  trainingTitle,
+  rows,
+  csfs,
+  csfError,
+}: TrainingRespondentsProps) {
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const [tab, setTab] = useState<'evaluation' | 'csf'>('evaluation')
 
   const respondents = useMemo(() => buildRespondents(rows, csfs), [rows, csfs])
   const withBoth = respondents.filter((item) => item.evaluation && item.csf).length
@@ -139,7 +132,10 @@ export function TrainingRespondents({ rows, csfs, csfError }: TrainingRespondent
             <li key={item.key} className="rounded-xl border border-line/70 bg-surface/40">
               <button
                 type="button"
-                onClick={() => setOpenKey(open ? null : item.key)}
+                onClick={() => {
+                  setOpenKey(open ? null : item.key)
+                  setTab(item.evaluation ? 'evaluation' : 'csf')
+                }}
                 className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left"
                 aria-expanded={open}
               >
@@ -169,9 +165,40 @@ export function TrainingRespondents({ rows, csfs, csfError }: TrainingRespondent
               </button>
 
               {open ? (
-                <div className="grid gap-4 border-t border-line/60 p-4 lg:grid-cols-2">
-                  <EvaluationAnswers row={item.evaluation} />
-                  <CsfAnswers csf={item.csf} />
+                <div className="border-t border-line/60 p-3 sm:p-4">
+                  <div className="mb-3 flex flex-wrap gap-2" role="tablist">
+                    <TabButton
+                      active={tab === 'evaluation'}
+                      disabled={!item.evaluation}
+                      onClick={() => setTab('evaluation')}
+                    >
+                      Training evaluation
+                    </TabButton>
+                    <TabButton
+                      active={tab === 'csf'}
+                      disabled={!item.csf}
+                      onClick={() => setTab('csf')}
+                    >
+                      Customer satisfaction (CSF)
+                    </TabButton>
+                  </div>
+                  {tab === 'evaluation' && item.evaluation ? (
+                    <PublicEvaluationWizard
+                      form={asForm('training_evaluation', trainingTitle, item.evaluation)}
+                      initial={item.evaluation}
+                      readOnly
+                    />
+                  ) : null}
+                  {tab === 'csf' && item.csf ? (
+                    <PublicCsfWizard
+                      form={asForm('csf', trainingTitle, item.evaluation, item.csf.response.responseDate)}
+                      initial={item.csf.response}
+                      readOnly
+                    />
+                  ) : null}
+                  {(tab === 'evaluation' && !item.evaluation) || (tab === 'csf' && !item.csf) ? (
+                    <p className="text-sm text-muted">This person did not answer this form.</p>
+                  ) : null}
                 </div>
               ) : null}
             </li>
@@ -182,117 +209,51 @@ export function TrainingRespondents({ rows, csfs, csfError }: TrainingRespondent
   )
 }
 
-function EvaluationAnswers({ row }: { row: EvaluationRow | null }) {
-  if (!row) {
-    return <p className="text-sm text-muted">This person did not answer the training evaluation.</p>
+function asForm(
+  formType: 'training_evaluation' | 'csf',
+  trainingTitle: string,
+  row: EvaluationRow | null,
+  date?: string,
+): PublicFeedbackForm {
+  return {
+    id: 'view',
+    slug: 'view',
+    formType,
+    trainingTitle,
+    venue: row?.venue ?? '',
+    trainingDate: row?.training_date ?? date ?? '',
+    welcomeMessage: '',
+    sectionConfig: {},
   }
-  return (
-    <div className="min-w-0 space-y-3">
-      <h4 className="text-xs font-bold uppercase tracking-wide text-accent">Training evaluation</h4>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-muted">Contact</dt>
-        <dd className="text-ink">{row.contact_number || '—'}</dd>
-        {row.speaker ? (
-          <>
-            <dt className="text-muted">Speaker</dt>
-            <dd className="text-ink">{row.speaker}</dd>
-          </>
-        ) : null}
-        <dt className="text-muted">Venue</dt>
-        <dd className="text-ink">{row.venue || '—'}</dd>
-      </dl>
-      {EVAL_FORM_PARTS.map((part) => (
-        <div key={part.id}>
-          <p className="text-xs font-semibold text-ink">{part.title}</p>
-          <ul className="mt-1 space-y-0.5">
-            {part.groups.flatMap((group) => group.fields).map((key) => (
-              <li key={key} className="flex items-start justify-between gap-3 text-xs">
-                <span className="text-muted">{RATING_FIELD_LABELS[key]}</span>
-                <span className="shrink-0 font-bold text-ink">{row[key]}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      {PART_VI_SECTION.fields.map((field) => {
-        const text = String(row[field.key as keyof EvaluationRow] ?? '').trim()
-        return (
-          <div key={field.key}>
-            <p className="text-xs font-semibold text-ink">{field.label}</p>
-            <p className="text-xs text-muted">{text || '—'}</p>
-          </div>
-        )
-      })}
-    </div>
-  )
 }
 
-function CsfAnswers({ csf }: { csf: TrainingCsfResponse | null }) {
-  if (!csf) {
-    return <p className="text-sm text-muted">This person did not answer the CSF.</p>
-  }
-  const r: CsfSubmissionDraft = csf.response
-  const overall = r.sqd?.[CSF_OVERALL_KEY]
+function TabButton({
+  active,
+  disabled,
+  onClick,
+  children,
+}: {
+  active: boolean
+  disabled: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
   return (
-    <div className="min-w-0 space-y-3">
-      <h4 className="text-xs font-bold uppercase tracking-wide text-accent">
-        Customer satisfaction (CSF)
-      </h4>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-muted">Contact</dt>
-        <dd className="text-ink">{r.contactNo || '—'}</dd>
-        <dt className="text-muted">Age / Sex</dt>
-        <dd className="text-ink">
-          {r.age || '—'} / {r.sex || '—'}
-        </dd>
-        <dt className="text-muted">Client type</dt>
-        <dd className="text-ink">
-          {r.clientType || '—'}
-          {r.clientClassifications?.length ? ` · ${r.clientClassifications.join(', ')}` : ''}
-        </dd>
-        <dt className="text-muted">Office / staff</dt>
-        <dd className="text-ink">
-          {[r.officeUnit, r.employeeName].filter(Boolean).join(' · ') || '—'}
-        </dd>
-        <dt className="text-muted">Purpose</dt>
-        <dd className="text-ink">{r.purposeOfVisit || '—'}</dd>
-      </dl>
-      <div className="space-y-1 text-xs">
-        <p>
-          <span className="font-semibold text-ink">CC1: </span>
-          <span className="text-muted">{optionLabel(CSF_CC1_OPTIONS, r.cc1)}</span>
-        </p>
-        <p>
-          <span className="font-semibold text-ink">CC2: </span>
-          <span className="text-muted">{optionLabel(CSF_CC2_OPTIONS, r.cc2)}</span>
-        </p>
-        <p>
-          <span className="font-semibold text-ink">CC3: </span>
-          <span className="text-muted">{optionLabel(CSF_CC3_OPTIONS, r.cc3)}</span>
-        </p>
-      </div>
-      <ul className="space-y-0.5">
-        {CSF_SQD_STATEMENTS.map((statement) => (
-          <li key={statement.id} className="flex items-start justify-between gap-3 text-xs">
-            <span className="text-muted">
-              <b>{statement.id.toUpperCase()}</b> {statement.label}
-            </span>
-            <span className="shrink-0 font-bold text-ink">{String(r.sqd?.[statement.id] ?? '—')}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs">
-        <span className="font-semibold text-ink">Overall satisfaction: </span>
-        <span className="text-muted">{overall != null ? `${overall} / 5` : '—'}</span>
-        <span className="font-semibold text-ink"> · Likely to recommend: </span>
-        <span className="text-muted">{r.recommendScore ?? '—'} / 10</span>
-      </p>
-      {r.comments?.trim() ? (
-        <div>
-          <p className="text-xs font-semibold text-ink">Reason for low rating / comments</p>
-          <p className="text-xs text-muted">{r.comments}</p>
-        </div>
-      ) : null}
-    </div>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      disabled={disabled}
+      onClick={onClick}
+      className={[
+        'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
+        active
+          ? 'bg-accent text-white'
+          : 'border border-line bg-card text-ink hover:border-accent/40',
+        disabled ? 'cursor-not-allowed opacity-40' : '',
+      ].join(' ')}
+    >
+      {children}
+    </button>
   )
 }

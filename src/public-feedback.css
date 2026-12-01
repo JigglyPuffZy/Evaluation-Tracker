@@ -724,3 +724,12 @@
 
 .csf-next { margin-top: 1rem; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
 .csf-next-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Staff view of a submitted response: the printed form, filled in, not editable. */
+.csf-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.csf-readonly input:disabled,
+.csf-readonly textarea:disabled { color: #111; opacity: 1; cursor: default; -webkit-text-fill-color: #111; }
+.csf-readonly .csf-check, .csf-readonly .csf-table-cell, .csf-readonly .eval-row-cell,
+.csf-readonly .csf-overall-cell, .csf-readonly .csf-recommend-cell { cursor: default; }
+.csf-readonly .csf-table-cell:hover, .csf-readonly .eval-row-cell:hover { background: transparent; }
+.csf-readonly .csf-check input:disabled { accent-color: #0b2a6b; opacity: 1; }

@@ -25,6 +25,9 @@ type PublicCsfWizardProps = {
   form: PublicFeedbackForm
   /** Show the form inside the admin page without saving a response. */
   preview?: boolean
+  /** Show an already submitted response (staff view): filled in, not editable. */
+  initial?: CsfSubmissionDraft
+  readOnly?: boolean
 }
 
 function toggleListItem(list: string[], item: string): string[] {
@@ -35,9 +38,17 @@ function toggleListItem(list: string[], item: string): string[] {
  * Single-page replica of DOST RO2 QMS 06-F03 (Customer Satisfaction Feedback, Rev. 7).
  * Layout, wording and field order follow the paper form.
  */
-export function PublicCsfWizard({ form, preview = false }: PublicCsfWizardProps) {
+export function PublicCsfWizard({
+  form,
+  preview = false,
+  initial,
+  readOnly = false,
+}: PublicCsfWizardProps) {
   const [draft, setDraft] = useState<CsfSubmissionDraft>(() => {
     const empty = createEmptyCsfDraft(form.trainingDate)
+    if (initial) {
+      return { ...empty, ...initial, sqd: { ...empty.sqd, ...initial.sqd } }
+    }
     // ?r=<token> comes from the evaluation that was just submitted (combined link).
     const token = new URLSearchParams(window.location.search).get('r') ?? ''
     return /^[0-9a-f-]{16,64}$/i.test(token) ? { ...empty, respondentToken: token } : empty
@@ -48,12 +59,12 @@ export function PublicCsfWizard({ form, preview = false }: PublicCsfWizardProps)
 
   // ?print=1 opens the browser print dialog straight away (used by the "Print form" button).
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('print') !== '1') {
+    if (readOnly || new URLSearchParams(window.location.search).get('print') !== '1') {
       return
     }
     const timer = window.setTimeout(() => window.print(), 600)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [readOnly])
 
   function patch(partial: Partial<CsfSubmissionDraft>) {
     setDraft((current) => ({ ...current, ...partial }))
@@ -136,7 +147,7 @@ export function PublicCsfWizard({ form, preview = false }: PublicCsfWizardProps)
 
   return (
     <div className="public-form-shell csf-form-shell">
-      {preview ? null : (
+      {preview || readOnly ? null : (
         <div className="csf-noprint csf-toolbar">
           <button
             type="button"
@@ -147,7 +158,12 @@ export function PublicCsfWizard({ form, preview = false }: PublicCsfWizardProps)
           </button>
         </div>
       )}
-      <form className="csf-paper" onSubmit={handleSubmit} noValidate>
+      <form
+        className={['csf-paper', readOnly ? 'csf-readonly' : ''].join(' ')}
+        onSubmit={handleSubmit}
+        noValidate
+      >
+        <fieldset disabled={readOnly} className="csf-fieldset">
         <header className="csf-paper-head">
           <div className="csf-paper-office">
             <BrandLogo size="sm" withBackground className="h-10 w-10 shrink-0" />
@@ -475,21 +491,25 @@ export function PublicCsfWizard({ form, preview = false }: PublicCsfWizardProps)
           </div>
         </section>
 
+        </fieldset>
+
         {error ? (
           <p className="public-form-error" role="alert">
             {error}
           </p>
         ) : null}
 
-        <div className="csf-paper-submit">
-          <button
-            type="submit"
-            className="public-form-btn public-form-btn-primary"
-            disabled={submitting}
-          >
-            {submitting ? 'Submitting…' : 'Submit feedback'}
-          </button>
-        </div>
+        {readOnly ? null : (
+          <div className="csf-paper-submit">
+            <button
+              type="submit"
+              className="public-form-btn public-form-btn-primary"
+              disabled={submitting}
+            >
+              {submitting ? 'Submitting…' : 'Submit feedback'}
+            </button>
+          </div>
+        )}
         <p className="csf-paper-thanks">{CSF_FORM_DOC.thanks}</p>
       </form>
     </div>
