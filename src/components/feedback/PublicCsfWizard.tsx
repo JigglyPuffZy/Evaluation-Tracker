@@ -23,6 +23,8 @@ import { CsfFace } from './CsfFace'
 
 type PublicCsfWizardProps = {
   form: PublicFeedbackForm
+  /** Show the form inside the admin page without saving a response. */
+  preview?: boolean
 }
 
 function toggleListItem(list: string[], item: string): string[] {
@@ -33,7 +35,7 @@ function toggleListItem(list: string[], item: string): string[] {
  * Single-page replica of DOST RO2 QMS 06-F03 (Customer Satisfaction Feedback, Rev. 7).
  * Layout, wording and field order follow the paper form.
  */
-export function PublicCsfWizard({ form }: PublicCsfWizardProps) {
+export function PublicCsfWizard({ form, preview = false }: PublicCsfWizardProps) {
   const [draft, setDraft] = useState<CsfSubmissionDraft>(() =>
     createEmptyCsfDraft(form.trainingDate),
   )
@@ -91,6 +93,10 @@ export function PublicCsfWizard({ form }: PublicCsfWizardProps) {
     const message = validate()
     if (message) {
       setError(message)
+      return
+    }
+    if (preview) {
+      setError('Preview only. Share the link to collect real responses.')
       return
     }
     setSubmitting(true)

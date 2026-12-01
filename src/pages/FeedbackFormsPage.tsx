@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Section } from '../components/ui/Section'
+import { PublicCsfWizard } from '../components/feedback/PublicCsfWizard'
+import '../public-feedback.css'
 import { useAuth } from '../context/AuthContext'
 import { useEvaluationData } from '../context/EvaluationDataContext'
 import {
@@ -42,6 +44,7 @@ export function FeedbackFormsPage() {
   const [trainingDate, setTrainingDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [welcomeMessage, setWelcomeMessage] = useState(defaultCsfWelcome)
   const [creating, setCreating] = useState(false)
+  const [shownCsf, setShownCsf] = useState<FeedbackFormRecord | null>(null)
 
   const loadForms = useCallback(async () => {
     setLoading(true)
@@ -99,8 +102,6 @@ export function FeedbackFormsPage() {
     if (!canManage || creating) {
       return
     }
-    // Open the tab inside the click so the browser does not block it, then point it at the new form.
-    const tab = window.open('', '_blank')
     setCreating(true)
     setError('')
     try {
@@ -116,14 +117,8 @@ export function FeedbackFormsPage() {
         user?.id,
       )
       setForms((current) => [created, ...current])
-      const url = buildPublicFormUrl(created.slug)
-      if (tab) {
-        tab.location.href = url
-      } else {
-        window.location.href = url
-      }
+      setShownCsf(created)
     } catch (createError) {
-      tab?.close()
       setError(createError instanceof Error ? createError.message : 'Could not create form.')
     } finally {
       setCreating(false)
@@ -216,7 +211,7 @@ export function FeedbackFormsPage() {
                 >
                   <span className="font-semibold text-ink">{FORM_TYPE_LABELS.csf}</span>
                   <span className="mt-0.5 text-xs text-muted">
-                    {creating ? 'Creating form…' : 'QMS 06-F03 · click to open the form now'}
+                    {creating ? 'Creating form…' : 'QMS 06-F03 · click to show the form below'}
                   </span>
                 </button>
                 <label
@@ -289,6 +284,42 @@ export function FeedbackFormsPage() {
               </>
             ) : null}
           </form>
+          {shownCsf ? (
+            <div className="mt-4 space-y-3 rounded-2xl border border-line bg-surface/40 p-3 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="break-all font-mono text-xs text-accent-deep">
+                  {buildPublicFormUrl(shownCsf.slug)}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleCopyLink(shownCsf.slug)}
+                  >
+                    {copiedSlug === shownCsf.slug ? 'Copied!' : 'Copy link'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleShareLink(shownCsf)}
+                  >
+                    Send link
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShownCsf(null)}
+                  >
+                    Hide
+                  </Button>
+                </div>
+              </div>
+              <PublicCsfWizard form={shownCsf} preview />
+            </div>
+          ) : null}
       </Section>
 
       <Section
