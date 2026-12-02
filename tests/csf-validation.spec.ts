@@ -17,7 +17,7 @@ test('client rules cover each step, conditional answers and optional fields', ()
   expect(validateCsfSubmission(draft, settings)).toBeNull()
   expect(
     validateCsfSubmission({ ...draft, privacyConsent: false }, settings)?.step,
-  ).toBe(0)
+  ).toBe(1)
   const internal = changeCsfClientType(draft, 'internal')
   expect(internal.clientClassifications).toEqual(['Internal'])
   expect(
@@ -34,10 +34,10 @@ test('client rules cover each step, conditional answers and optional fields', ()
     validateCsfStep({ ...draft, name: 'n'.repeat(121) }, 0, settings),
   ).toContain('Name')
   expect(
-    validateCsfStep({ ...draft, privacyConsent: false }, 0, settings),
+    validateCsfStep({ ...draft, privacyConsent: false }, 1, settings),
   ).toContain('consent')
   expect(
-    validateCsfStep({ ...draft, contactNo: '123' }, 0, settings),
+    validateCsfStep({ ...draft, contactNo: '123' }, 1, settings),
   ).toContain('disabled')
   expect(validateCsfStep({ ...draft, officeUnit: '' }, 1, settings)).toContain(
     'office',

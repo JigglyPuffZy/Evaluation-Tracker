@@ -6,16 +6,20 @@ async function respondent(page: Page) {
     .getByLabel('Name (optional)', { exact: true })
     .fill('Test respondent')
   await page
-    .getByRole('combobox', { name: 'Sex *', exact: true })
-    .selectOption('female')
+    .getByRole('group', { name: 'Sex *', exact: true })
+    .getByRole('radio', { name: 'Female', exact: true })
+    .check()
   await page
-    .getByRole('combobox', { name: 'Client type *', exact: true })
-    .selectOption('external')
+    .getByRole('group', { name: 'Client type *', exact: true })
+    .getByRole('radio', { name: 'External', exact: true })
+    .check()
   await page
-    .getByRole('combobox', { name: 'Client classification *', exact: true })
-    .selectOption('Business')
-  await page.getByRole('checkbox', { name: /I have read/ }).check()
+    .getByRole('group', { name: 'Client classification *', exact: true })
+    .getByRole('radio', { name: 'Business', exact: true })
+    .check()
   await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByRole('checkbox', { name: /I have read/ })).not.toBeChecked()
+  await page.getByRole('checkbox', { name: /I have read/ }).check()
 }
 
 async function finishAnswers(page: Page, recommend = true) {
@@ -32,7 +36,7 @@ async function finishAnswers(page: Page, recommend = true) {
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   for (let i = 1; i <= 8; i += 1)
     await page
-      .getByRole('group', { name: new RegExp(`^SQD${i}:`) })
+      .getByRole('row', { name: new RegExp(`^SQD${i}:`) })
       .getByRole('radio')
       .first()
       .check()
@@ -108,54 +112,64 @@ test('navigation, conditional fields, validation and responsive cards preserve a
       'readonly',
       '',
     )
-    await expect(page.getByLabel('Contact number')).toBeDisabled()
-    await expect(
-      page.getByLabel('Address (disabled)', { exact: true }),
-    ).toBeDisabled()
+    await expect(page.getByLabel('Contact number')).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { name: /I have read/ })).toHaveCount(0)
     await page.getByRole('button', { name: 'Next', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('Male or Female')
     await page
-      .getByRole('combobox', { name: 'Client type *', exact: true })
-      .selectOption('internal')
+      .getByRole('group', { name: 'Client type *', exact: true })
+      .getByRole('radio', { name: 'Internal', exact: true })
+      .check()
     await expect(
-      page.getByRole('combobox', {
-        name: 'Client classification *',
-        exact: true,
-      }),
-    ).toHaveValue('Internal')
+      page
+        .getByRole('group', {
+          name: 'Client classification *',
+          exact: true,
+        })
+        .getByRole('radio', { name: 'Internal', exact: true }),
+    ).toBeChecked()
     await expect(
-      page.getByRole('combobox', {
-        name: 'Client classification *',
-        exact: true,
-      }),
+      page
+        .getByRole('group', {
+          name: 'Client classification *',
+          exact: true,
+        })
+        .getByRole('radio', { name: 'Internal', exact: true }),
     ).toBeDisabled()
     await page
-      .getByRole('combobox', { name: 'Client type *', exact: true })
-      .selectOption('external')
+      .getByRole('group', { name: 'Client type *', exact: true })
+      .getByRole('radio', { name: 'External', exact: true })
+      .check()
     await expect(
-      page.getByRole('combobox', {
-        name: 'Client classification *',
-        exact: true,
-      }),
-    ).toHaveValue('')
+      page
+        .getByRole('group', {
+          name: 'Client classification *',
+          exact: true,
+        })
+        .locator('input:checked'),
+    ).toHaveCount(0)
     await page.getByLabel('Age (optional)', { exact: true }).fill('1.5')
     await page.getByRole('button', { name: 'Next', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('whole number')
     await page.getByLabel('Age (optional)', { exact: true }).fill('')
     await page
-      .getByRole('combobox', { name: 'Sex *', exact: true })
-      .selectOption('female')
+      .getByRole('group', { name: 'Sex *', exact: true })
+      .getByRole('radio', { name: 'Female', exact: true })
+      .check()
     await page
-      .getByRole('combobox', { name: 'Client classification *', exact: true })
-      .selectOption('Business')
+      .getByRole('group', { name: 'Client classification *', exact: true })
+      .getByRole('radio', { name: 'Business', exact: true })
+      .check()
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
+    await expect(page.getByLabel('Contact number')).toBeDisabled()
+    await expect(
+      page.getByLabel('Address (disabled)', { exact: true }),
+    ).toBeDisabled()
     await page.getByRole('button', { name: 'Next', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('consent')
     await page.getByRole('checkbox', { name: /I have read/ }).check()
-    await page
-      .getByLabel('Name (optional)', { exact: true })
-      .fill('Retained name')
-    await page.getByRole('button', { name: 'Next', exact: true }).click()
     await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await page.getByLabel('Name (optional)', { exact: true }).fill('Retained name')
     await expect(
       page.getByLabel('Name (optional)', { exact: true }),
     ).toHaveValue('Retained name')
@@ -182,7 +196,7 @@ test('navigation, conditional fields, validation and responsive cards preserve a
     await expect(page.getByRole('alert')).toContainText('eight')
     for (let i = 1; i <= 8; i += 1)
       await page
-        .getByRole('group', { name: new RegExp(`^SQD${i}:`) })
+        .getByRole('row', { name: new RegExp(`^SQD${i}:`) })
         .getByRole('radio')
         .nth(i === 1 ? 4 : 0)
         .check()
@@ -201,7 +215,7 @@ test('navigation, conditional fields, validation and responsive cards preserve a
     await page.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(
       page
-        .getByRole('group', { name: /^SQD1:/ })
+        .getByRole('row', { name: /^SQD1:/ })
         .getByRole('radio')
         .last(),
     ).toBeChecked()
@@ -236,7 +250,7 @@ test('save commits before completion; retry and repeated clicks create exactly o
       .click()
     await expect(page.getByRole('alert')).toContainText('Please retry')
     await expect(
-      page.getByText('Thank you! Your feedback has been recorded.'),
+      page.getByText('Your feedback has been recorded.'),
     ).not.toBeVisible()
     await expect(
       page.getByRole('textbox', { name: /Comments \/ suggestions/ }),
@@ -264,7 +278,7 @@ test('save commits before completion; retry and repeated clicks create exactly o
     ).toBeDisabled()
     release()
     await expect(
-      page.getByText('Thank you! Your feedback has been recorded.'),
+      page.getByText('Your feedback has been recorded.'),
     ).toBeVisible()
     expect(requests).toHaveLength(2)
     expect(requests[0]).toEqual(requests[1])
@@ -283,14 +297,14 @@ test('save commits before completion; retry and repeated clicks create exactly o
     ).toHaveValue('')
     await expect(
       page.getByRole('checkbox', { name: /I have read/ }),
-    ).not.toBeChecked()
+    ).toHaveCount(0)
     await respondent(page)
     await finishAnswers(page)
     await page
       .getByRole('button', { name: 'Submit response', exact: true })
       .click()
     await expect(
-      page.getByText('Thank you! Your feedback has been recorded.'),
+      page.getByText('Your feedback has been recorded.'),
     ).toBeVisible()
     expect(requests[2].payload.submissionId).not.toBe(
       requests[0].payload.submissionId,
@@ -362,7 +376,7 @@ test('changed privacy settings require fresh consent and preserve the entered re
       .click()
     await expect(
       page.getByRole('heading', {
-        name: 'Respondent information',
+        name: 'Office & visit',
         exact: true,
       }),
     ).toBeVisible()
@@ -372,9 +386,11 @@ test('changed privacy settings require fresh consent and preserve the entered re
     await expect(
       page.getByRole('checkbox', { name: /I have read/ }),
     ).not.toBeChecked()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(
       page.getByLabel('Name (optional)', { exact: true }),
     ).toHaveValue('Test respondent')
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
     await expect(page.getByText(/Updated privacy notice\./)).toBeVisible()
     await expect(
       page.getByLabel('Contact number (optional)', { exact: true }),
@@ -386,13 +402,13 @@ test('changed privacy settings require fresh consent and preserve the entered re
       .getByLabel('Address (optional)', { exact: true })
       .fill('Test office')
     await page.getByRole('checkbox', { name: /I have read/ }).check()
-    for (let i = 0; i < 4; i += 1)
+    for (let i = 0; i < 3; i += 1)
       await page.getByRole('button', { name: 'Next', exact: true }).click()
     await page
       .getByRole('button', { name: 'Submit response', exact: true })
       .click()
     await expect(
-      page.getByText('Thank you! Your feedback has been recorded.'),
+      page.getByText('Your feedback has been recorded.'),
     ).toBeVisible()
     expect(requests).toHaveLength(2)
     const stored = (
@@ -429,13 +445,13 @@ test('disabling contact collection during a response preserves the draft without
       ],
     )
     await page.goto('/f/survey-test')
+    await respondent(page)
     await page
       .getByLabel('Contact number (optional)', { exact: true })
       .fill('1234567')
     await page
       .getByLabel('Address (optional)', { exact: true })
       .fill('Test office')
-    await respondent(page)
     await finishAnswers(page)
     await db.query(
       'update public.feedback_forms set section_config=$1::jsonb',
@@ -454,7 +470,7 @@ test('disabling contact collection during a response preserves the draft without
     await expect(
       page.getByRole('button', { name: 'Back', exact: true }),
     ).toBeEnabled()
-    for (let i = 0; i < 4; i += 1)
+    for (let i = 0; i < 3; i += 1)
       await page.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(
       page.getByLabel('Contact number (disabled)', { exact: true }),
@@ -462,13 +478,13 @@ test('disabling contact collection during a response preserves the draft without
     await expect(
       page.getByLabel('Contact number (disabled)', { exact: true }),
     ).toBeDisabled()
-    for (let i = 0; i < 4; i += 1)
+    for (let i = 0; i < 3; i += 1)
       await page.getByRole('button', { name: 'Next', exact: true }).click()
     await page
       .getByRole('button', { name: 'Submit response', exact: true })
       .click()
     await expect(
-      page.getByText('Thank you! Your feedback has been recorded.'),
+      page.getByText('Your feedback has been recorded.'),
     ).toBeVisible()
     expect(requests[1].payload.contactNo).toBe('')
     expect(requests[1].payload.address).toBe('')

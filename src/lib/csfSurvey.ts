@@ -160,6 +160,8 @@ export function validateCsfStep(
       (draft.clientClassifications[0] === 'Internal')
     )
       return 'Client classification must match the client type.'
+  }
+  if (step === 1) {
     if (
       (!settings.contactEnabled && draft.contactNo) ||
       (!settings.addressEnabled && draft.address)
@@ -169,8 +171,6 @@ export function validateCsfStep(
       return 'Contact number must be at most 40 characters and address at most 500.'
     if (draft.privacyConsent !== true)
       return 'Please consent to the data privacy notice before continuing.'
-  }
-  if (step === 1) {
     if (!CSF_OFFICES.some((office) => office === draft.officeUnit))
       return 'Please select the office you visited.'
     if (draft.employeeName.length > 120)

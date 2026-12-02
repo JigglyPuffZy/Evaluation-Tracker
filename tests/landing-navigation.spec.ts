@@ -114,16 +114,19 @@ test('ISO 9001 opens the actual landing questionnaire and saves to its dedicated
       path: test.info().outputPath('landing-iso9001-mobile.png'),
     })
     await page
-      .getByRole('combobox', { name: 'Sex *', exact: true })
-      .selectOption('female')
+      .getByRole('group', { name: 'Sex *', exact: true })
+      .getByRole('radio', { name: 'Female', exact: true })
+      .check()
     await page
-      .getByRole('combobox', { name: 'Client type *', exact: true })
-      .selectOption('external')
+      .getByRole('group', { name: 'Client type *', exact: true })
+      .getByRole('radio', { name: 'External', exact: true })
+      .check()
     await page
-      .getByRole('combobox', { name: 'Client classification *', exact: true })
-      .selectOption('General Citizen')
-    await page.getByRole('checkbox', { name: /I have read/ }).check()
+      .getByRole('group', { name: 'Client classification *', exact: true })
+      .getByRole('radio', { name: 'General Citizen', exact: true })
+      .check()
     await page.getByRole('button', { name: 'Next', exact: true }).click()
+    await page.getByRole('checkbox', { name: /I have read/ }).check()
     await page.getByLabel('Office visited').selectOption('PSTO Cagayan')
     await page.getByLabel('Purpose of visit').fill('General assistance')
     await page.getByRole('button', { name: 'Next', exact: true }).click()
@@ -131,7 +134,7 @@ test('ISO 9001 opens the actual landing questionnaire and saves to its dedicated
     await page.getByRole('button', { name: 'Next', exact: true }).click()
     for (let i = 1; i <= 8; i += 1)
       await page
-        .getByRole('group', { name: new RegExp(`^SQD${i}:`) })
+        .getByRole('row', { name: new RegExp(`^SQD${i}:`) })
         .getByRole('radio')
         .first()
         .check()
@@ -148,7 +151,7 @@ test('ISO 9001 opens the actual landing questionnaire and saves to its dedicated
       .getByRole('button', { name: 'Submit response', exact: true })
       .click()
     await expect(
-      page.getByText('Thank you! Your feedback has been recorded.'),
+      page.getByText('Your feedback has been recorded.'),
     ).toBeVisible()
     const stored = await db.query<{ slug: string }>(
       'select f.slug from public.csf_responses r join public.feedback_forms f on f.id=r.feedback_form_id',
