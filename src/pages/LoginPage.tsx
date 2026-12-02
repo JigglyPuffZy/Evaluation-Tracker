@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { SurveyNavigation } from '../components/feedback/SurveyNavigation'
-import { SurveyEntry } from '../components/feedback/SurveyEntry'
+import { LandingSurvey } from '../components/feedback/LandingSurvey'
 import '../public-feedback.css'
 import { BrandLogo } from '../components/ui/BrandLogo'
 import { useAuth } from '../context/AuthContext'
@@ -213,7 +213,7 @@ export function LoginPage() {
     <div className="landing-page">
       <SurveyNavigation landing />
       {params.get('view') === 'survey' ? (
-        <SurveyEntry />
+        <LandingSurvey />
       ) : (
         <div className="login-center">
           <div className="login-center-bg" aria-hidden="true">

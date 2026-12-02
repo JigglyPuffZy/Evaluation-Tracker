@@ -370,6 +370,16 @@ export async function fetchPublicFeedbackForm(
     throw new Error(error.message)
   }
 
+  return mapPublicFeedbackForm(data)
+}
+
+export async function fetchLandingFeedbackForm(): Promise<PublicFeedbackForm | null> {
+  const { data, error } = await supabase.rpc('get_public_landing_form')
+  if (error) throw new Error(error.message)
+  return mapPublicFeedbackForm(data)
+}
+
+function mapPublicFeedbackForm(data: unknown): PublicFeedbackForm | null {
   if (!data || typeof data !== 'object') {
     return null
   }

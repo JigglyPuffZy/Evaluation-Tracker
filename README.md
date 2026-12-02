@@ -29,6 +29,7 @@ SQL files are manual maintenance tools, not application runtime imports. Keep th
 - `supabase/csf-rev7.sql`: legacy paper-form reporting support.
 - `supabase/csf-iso-survey.sql`: validated CSF survey submissions, consent receipts, active-user access rules, and duplicate retry protection.
 - `supabase/csf-iso17025.sql`: separate laboratory responses, validated public submissions, and laboratory title/version/importance-scale configuration.
+- `supabase/csf-landing-survey.sql`: dedicated general landing survey and its published metadata RPC.
 - `supabase/create-admin.sql`: administrator account maintenance.
 - `supabase/features-queries.sql`: operational queries.
 - `supabase/verify-graphs.sql`: chart data diagnostics.
@@ -53,7 +54,9 @@ Apply `supabase/csf-iso17025.sql` after the ISO 9001 migration above, before dep
 
 Published CSF links have an **ISO 9001 / ISO 17025** selector. A direct laboratory link is `/f/:slug?survey=iso17025`; the plain URL still defaults to ISO 9001. Switching survey types starts a new form; Back/Next within either survey preserves all answers. The laboratory survey has four input steps and a separate completion screen. The combined training-evaluation link and ISO 9001 print links retain their behavior.
 
-The ISO selector and **Survey / Admin** navigation also appear on the landing/sign-in page (`/login`, reached from the main URL when signed out). Survey opens a visitor entry screen for a shared survey link or form code; Admin shows the existing staff sign-in. Combined links are accepted and open their linked customer satisfaction form for the selected standard. Only published customer satisfaction forms can be opened through this entry screen.
+The ISO selector and **Survey / Admin** navigation also appear on the landing/sign-in page (`/login`, reached from the main URL when signed out). Selecting an ISO standard or Survey displays the actual questionnaire directly; visitors do not enter a link or form code. Admin shows the existing staff sign-in.
+
+Apply `supabase/csf-landing-survey.sql` after both survey migrations to enable the direct landing questionnaires. This creates one dedicated **General Customer Satisfaction** form and a read-only `get_public_landing_form` RPC. Landing responses are attached to that form, with ISO 9001 and ISO 17025 answers still stored separately. Existing training forms and responses are not modified. Configure the general form's privacy and laboratory settings under Forms. The migration is safe to reapply and does not republish a paused general form; the landing questionnaire is unavailable while its dedicated form is unpublished.
 
 Under **Forms**, each CSF card provides a direct laboratory link, separate ISO 17025 results, and **ISO 17025 title, privacy and importance scale** settings. Settings live under `feedback_forms.section_config.labSurvey`. Configure the agency, collection purpose, actual DPO email, retention period, title, version and five importance labels. Satisfaction and importance ratings are stored independently. Importance labels cannot use satisfaction words such as Excellent or Poor; invalid stored labels fall back to importance terms. Each response records the labels and version actually presented.
 
