@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { PublicCsfWizard } from '../components/feedback/PublicCsfWizard'
 import { PublicLabWizard } from '../components/feedback/PublicLabWizard'
 import { PublicEvaluationWizard } from '../components/feedback/PublicEvaluationWizard'
+import { SurveyNavigation } from '../components/feedback/SurveyNavigation'
 import { fetchPublicFeedbackForm } from '../lib/feedbackFormDb'
 import type { PublicFeedbackForm } from '../types/feedbackForm'
 import '../public-feedback.css'
@@ -98,33 +99,9 @@ export function PublicFeedbackPage() {
     )
       return <PublicCsfWizard key={form.id} form={form} />
     const laboratory = searchParams.get('survey') === 'iso17025'
-    const surveyLink = (type: string) => {
-      const params = new URLSearchParams(searchParams)
-      params.delete('print')
-      params.set('survey', type)
-      return `?${params.toString()}`
-    }
     return (
       <>
-        <nav aria-label="Survey type" className="survey-type-switch">
-          <span>Choose your survey</span>
-          <Link
-            to={surveyLink('iso9001')}
-            aria-current={!laboratory ? 'page' : undefined}
-          >
-            ISO 9001 · Office services
-          </Link>
-          <Link
-            to={surveyLink('iso17025')}
-            aria-current={laboratory ? 'page' : undefined}
-          >
-            ISO 17025 · Laboratory services
-          </Link>
-          <small>
-            Switching surveys starts a new form. Each survey is saved
-            separately.
-          </small>
-        </nav>
+        <SurveyNavigation />
         {laboratory ? (
           <PublicLabWizard key={`${form.id}-lab`} form={form} />
         ) : (

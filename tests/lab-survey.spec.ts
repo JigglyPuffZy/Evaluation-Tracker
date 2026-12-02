@@ -180,6 +180,10 @@ test('laboratory survey switches clearly, validates every step and resets all an
     await page
       .getByLabel('Name (optional)', { exact: true })
       .fill('Lab respondent')
+    await page.getByRole('link', { name: 'Survey', exact: true }).click()
+    await expect(
+      page.getByLabel('Name (optional)', { exact: true }),
+    ).toHaveValue('Lab respondent')
     await page
       .getByLabel('Company Name (optional)', { exact: true })
       .fill('Test Company')
@@ -342,6 +346,14 @@ test('laboratory survey switches clearly, validates every step and resets all an
     expect(requests[1].payload.submissionId).not.toBe(
       requests[0].payload.submissionId,
     )
+    await page.getByRole('link', { name: 'Admin', exact: true }).click()
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(
+      page.getByRole('heading', {
+        name: 'Customer Satisfaction Measurement',
+        exact: true,
+      }),
+    ).toBeVisible()
   } finally {
     await db.close()
   }
