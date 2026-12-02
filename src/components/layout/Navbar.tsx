@@ -8,6 +8,8 @@ const navItems = [
   { to: '/forms', label: 'Forms', end: false, icon: FormsIcon },
   { to: '/programs', label: 'Trainings', end: false, icon: TrainingsIcon },
   { to: '/csf', label: 'Satisfaction', end: false, icon: SatisfactionIcon },
+  { to: '/responses/iso9001', label: 'ISO 9001', end: false, icon: FormsIcon },
+  { to: '/responses/iso17025', label: 'ISO 17025', end: false, icon: FormsIcon },
 ] as const
 
 function SatisfactionIcon() {
@@ -97,7 +99,7 @@ export function Navbar() {
   return (
     <header className="glass-navbar sticky top-0 z-30 text-white">
       <div className="navbar-shine" aria-hidden="true" />
-      <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-3 px-4 md:px-6 lg:gap-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6 xl:h-[4.25rem] xl:flex-nowrap xl:py-0">
         <Link to="/" className="navbar-brand group flex min-w-0 shrink items-center gap-3">
           <span className="navbar-logo-wrap">
             <BrandLogo size="md" withBackground={false} className="h-9 w-9" />
@@ -112,18 +114,19 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav className="glass-nav-pill flex items-center gap-0.5 rounded-2xl p-1" aria-label="Main">
+        <nav className="glass-nav-pill order-last flex w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-1 xl:order-none xl:w-auto" aria-label="Main">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
+              aria-label={item.label}
               end={item.end}
               className={({ isActive }) =>
-                ['navbar-nav-link', isActive ? 'navbar-nav-link-active' : ''].filter(Boolean).join(' ')
+                ['navbar-nav-link shrink-0 whitespace-nowrap', isActive ? 'navbar-nav-link-active' : ''].filter(Boolean).join(' ')
               }
             >
               <item.icon />
-              <span className="hidden min-[480px]:inline">{item.label}</span>
+              <span>{item.label}</span>
             </NavLink>
           ))}
         </nav>

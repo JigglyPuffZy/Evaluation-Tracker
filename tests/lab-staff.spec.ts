@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { surveyDatabase } from './csf-fixtures'
+import { surveyDatabase, save, validResponse } from './csf-fixtures'
 import { saveLab, validLabResponse } from './lab-fixtures'
 
 test('staff can configure the laboratory survey, view separate results and retain lab-only answers when pausing a link', async ({
@@ -61,6 +61,7 @@ test('staff can configure the laboratory survey, view separate results and retai
     )
     let deletions = 0
     let missingCount = false
+    let failResponses = false
     await page.context().route('**/*', async (route) => {
       const request = route.request()
       const url = new URL(request.url())
@@ -100,6 +101,8 @@ test('staff can configure the laboratory survey, view separate results and retai
           table === 'csf_responses' ||
           table === 'evaluations'
         ) {
+          if (failResponses && table === 'lab_responses' && request.method() === 'GET')
+            return route.fulfill({ status: 400, json: { message: 'Temporary response loading failure' } })
           if (request.method() === 'HEAD') {
             if (missingCount && table === 'lab_responses')
               return route.fulfill({ status: 200, body: '' })
@@ -122,7 +125,7 @@ test('staff can configure the laboratory survey, view separate results and retai
                       'select id, submitted_at, response from public.lab_responses',
                     )
                   ).rows
-                : [],
+                : table === 'csf_responses' ? (await db.query('select id, feedback_form_id, submitted_at, response from public.csf_responses')).rows : [],
           })
         }
         return route.fulfill({ json: [] })
@@ -233,6 +236,38 @@ test('staff can configure the laboratory survey, view separate results and retai
         )
       ).rows[0].is_published,
     ).toBe(false)
+    // The navigation tabs read the original tables and group by Manila submission day.
+    await db.query('update public.feedback_forms set is_published=true, section_config=$1::jsonb', [JSON.stringify({})])
+    await db.query("update public.lab_responses set submitted_at='2026-12-01T16:30:00Z'")
+    const csf = validResponse()
+    await save(db, { ...csf, name: 'Office respondent' })
+    await db.query("update public.csf_responses set submitted_at='2026-12-01T15:59:00Z'")
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'ISO 9001', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'ISO 9001 Responses', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /December 1, 2026.*1 response/ }).click()
+    await page.locator('summary').filter({ hasText: 'Office respondent' }).click()
+    await expect(page.getByText('Purpose of visit', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Back to daily folders' }).click()
+    await expect(page.getByRole('button', { name: /December 1, 2026.*1 response/ })).toBeVisible()
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'ISO 17025', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'ISO 17025 Responses', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: /December 1, 2026/ })).toHaveCount(0)
+    await page.getByRole('button', { name: /December 2, 2026.*1 response/ }).click()
+    await page.locator('summary').filter({ hasText: 'Anonymous' }).click()
+    await expect(page.getByText('Quality — importance', { exact: true })).toBeVisible()
+    await expect(page.getByText('Office respondent', { exact: true })).toHaveCount(0)
+    await page.setViewportSize({ width: 375, height: 812 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: test.info().outputPath('iso-daily-responses-mobile.png'), fullPage: true })
+    failResponses = true
+    await page.getByRole('button', { name: 'Refresh responses' }).click()
+    await expect(page.getByRole('alert')).toContainText('Temporary response loading failure')
+    failResponses = false
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await expect(page.locator('summary').filter({ hasText: 'Anonymous' })).toBeVisible()
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.getByRole('button', { name: 'Back to daily folders' }).click()
+    await page.screenshot({ path: test.info().outputPath('iso-daily-folders.png'), fullPage: true })
   } finally {
     await db.close()
   }
