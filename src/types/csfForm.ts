@@ -1,6 +1,6 @@
 export type FeedbackFormType = 'csf' | 'training_evaluation'
 
-/** Legacy: section titles were once editable. The form now mirrors QMS 06-F03 exactly. */
+/** Per-form configuration; legacy keys are preserved when settings are saved. */
 export type CsfSectionConfig = Record<string, unknown>
 
 export const CSF_FORM_DOC = {
@@ -137,6 +137,11 @@ export type CsfSubmissionDraft = {
   recommendScore: number | null
   /** Links this CSF to the same person's training evaluation. */
   respondentToken?: string
+  privacyConsent?: boolean
+  privacyNoticeText?: string
+  privacy?: { noticeText: string; consentedAt: string }
+  submissionId?: string
+  lowRatingReason?: string
 }
 
 export function createEmptyCsfDraft(defaultDate: string): CsfSubmissionDraft {
@@ -163,5 +168,7 @@ export function createEmptyCsfDraft(defaultDate: string): CsfSubmissionDraft {
     sqd,
     comments: '',
     recommendScore: null,
+    privacyConsent: false,
+    lowRatingReason: '',
   }
 }

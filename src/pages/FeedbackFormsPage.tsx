@@ -4,6 +4,8 @@ import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Section } from '../components/ui/Section'
 import { QrDialog } from '../components/feedback/QrDialog'
+import { CsfSurveySettings } from '../components/feedback/CsfSurveySettings'
+import { LabSurveySettingsEditor } from '../components/feedback/LabSurveySettingsEditor'
 import { combinedLink, TrainingLinksPanel } from '../components/feedback/TrainingLinksPanel'
 import { useAuth } from '../context/AuthContext'
 import { useEvaluationData } from '../context/EvaluationDataContext'
@@ -11,6 +13,7 @@ import { filterRowsByTrainingTitle } from '../lib/buildTrainingSummaries'
 import { deleteEvaluationsForTraining } from '../lib/evaluationDb'
 import {
   deleteFeedbackForm,
+  countLabResponses,
   fetchFeedbackForms,
   setFeedbackFormPublished,
   updateFeedbackFormDetails,
@@ -86,8 +89,8 @@ export function FeedbackFormsPage() {
   const [alsoCsf, setAlsoCsf] = useState(false)
   const [deleteBusy, setDeleteBusy] = useState(false)
 
-  const loadForms = useCallback(async () => {
-    setLoading(true)
+  const loadForms = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true)
     setError('')
     try {
       setForms(await fetchFeedbackForms())
@@ -98,7 +101,7 @@ export function FeedbackFormsPage() {
           : 'Could not load forms. Run supabase/feedback-forms.sql in Supabase first.',
       )
     } finally {
-      setLoading(false)
+      if (showLoading) setLoading(false)
     }
   }, [])
 
@@ -191,6 +194,7 @@ export function FeedbackFormsPage() {
     setDeleteBusy(true)
     setError('')
     try {
+      const labCount = group.csf ? await countLabResponses(group.csf.id) : 0
       // 1) The evaluation link always goes away; its answers stay in Trainings unless asked.
       if (group.evaluation) {
         await deleteFeedbackForm(group.evaluation.id)
@@ -202,7 +206,7 @@ export function FeedbackFormsPage() {
       // 2) The CSF link always stops working. Its answers are removed only if asked;
       //    otherwise the form is paused so the CSF results stay under Satisfaction.
       if (group.csf) {
-        if (alsoCsf || csfCount === 0) {
+        if (alsoCsf || (csfCount === 0 && labCount === 0)) {
           await deleteFeedbackForm(group.csf.id)
         } else {
           await setFeedbackFormPublished(group.csf.id, false)
@@ -211,8 +215,8 @@ export function FeedbackFormsPage() {
       setDeleting(null)
       await loadForms()
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : 'Could not delete.')
       await loadForms()
+      setError(deleteError instanceof Error ? deleteError.message : 'Could not delete.')
     } finally {
       setDeleteBusy(false)
     }
@@ -287,7 +291,8 @@ export function FeedbackFormsPage() {
                         {group.venue ? ` · ${group.venue}` : ''}
                       </p>
                       <p className="mt-1 text-sm text-ink">
-                        {evaluations} evaluation{evaluations === 1 ? '' : 's'} · {csfs} CSF
+                        {evaluations} evaluation{evaluations === 1 ? '' : 's'} · {csfs} ISO 9001
+                        {group.csf?.labResponseCount !== undefined ? ` · ${group.csf.labResponseCount} ISO 17025` : ''}
                       </p>
                     </div>
                     <span
@@ -331,11 +336,15 @@ export function FeedbackFormsPage() {
                         to={`/csf/${group.csf.id}`}
                         className="inline-flex h-9 items-center rounded-lg bg-accent-soft px-3 text-xs font-semibold text-accent-deep transition hover:bg-accent hover:text-white"
                       >
-                        CSF results
+                        ISO 9001 results
                       </Link>
                     ) : null}
                   </div>
 
+                  {group.csf ? <div className="mt-3 flex flex-wrap gap-3 text-sm">
+                    <a className="text-accent hover:underline" href={`${buildPublicFormUrl(group.csf.slug)}?survey=iso17025`} target="_blank" rel="noreferrer">Open ISO 17025 laboratory survey</a>
+                    <Link className="text-accent hover:underline" to={`/csf/${group.csf.id}/laboratory`}>ISO 17025 results</Link>
+                  </div> : null}
                   <details className="mt-3 text-xs text-muted">
                     <summary className="cursor-pointer select-none">More</summary>
                     <div className="mt-2 flex flex-wrap gap-2">
@@ -379,6 +388,8 @@ export function FeedbackFormsPage() {
                       </Button>
                     </div>
                   </details>
+                  {group.csf ? <CsfSurveySettings key={group.csf.id} form={group.csf} onSaved={() => void loadForms(false)} /> : null}
+                  {group.csf ? <LabSurveySettingsEditor key={`${group.csf.id}-lab`} form={group.csf} onSaved={() => void loadForms(false)} /> : null}
                 </li>
               )
             })}
@@ -526,7 +537,7 @@ function DeleteDialog({
           ) : (
             <p className="text-muted">No evaluations yet, so it is simply removed from Trainings.</p>
           )}
-          {csfCount > 0 ? (
+          {group.csf ? (
             <label className="flex cursor-pointer items-start gap-2">
               <input
                 type="checkbox"
@@ -535,14 +546,14 @@ function DeleteDialog({
                 onChange={(event) => onAlsoCsf(event.target.checked)}
               />
               <span>
-                Also delete from <b>Satisfaction (CSF)</b> ({csfCount} response
-                {csfCount === 1 ? '' : 's'} will be deleted)
+                Also delete <b>ISO 9001 and ISO 17025 responses</b> ({csfCount} office response
+                {csfCount === 1 ? '' : 's'} and {group.csf.labResponseCount ?? 'any'} laboratory responses)
               </span>
             </label>
           ) : (
             <p className="text-muted">No CSF responses yet, so it is simply removed from CSF.</p>
           )}
-          {evaluationCount > 0 || csfCount > 0 ? (
+          {evaluationCount > 0 || group.csf ? (
             <p className="text-xs text-muted">
               Leave a box unticked to keep those results. The link still stops working.
             </p>

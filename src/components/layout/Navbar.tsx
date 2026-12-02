@@ -107,7 +107,7 @@ export function Navbar() {
               DOST RO2
             </span>
             <span className="navbar-brand-subtitle hidden truncate sm:block">
-              Training Evaluation Analytics
+              Customer Satisfaction Measurement
             </span>
           </span>
         </Link>

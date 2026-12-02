@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "node scripts/check-supabase-env.mjs && tsc -b && vite build",
     "lint": "oxlint",
+    "test": "playwright test",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -22,6 +23,8 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.13.3",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.17",

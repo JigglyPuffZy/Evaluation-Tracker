@@ -108,7 +108,7 @@ export async function insertEvaluationsToSupabase(
       file_name: fileName,
       row_count: rows.length,
       imported_by: userId ?? null,
-      notes: 'Imported from Evaluation Tracker app',
+      notes: 'Imported from Customer Satisfaction Measurement app',
     })
     .select('id')
     .single()

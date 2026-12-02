@@ -14,6 +14,7 @@ export type FeedbackFormRecord = {
   showOnDashboard: boolean
   createdAt: string
   responseCount: number
+  labResponseCount?: number
 }
 
 export type DashboardCsfFormSummary = FeedbackFormRecord & {

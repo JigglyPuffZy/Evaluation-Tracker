@@ -1,0 +1,239 @@
+import { test, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { surveyDatabase } from './csf-fixtures'
+import { saveLab, validLabResponse } from './lab-fixtures'
+
+test('staff can configure the laboratory survey, view separate results and retain lab-only answers when pausing a link', async ({
+  page,
+}) => {
+  test.setTimeout(60000)
+  const db = await surveyDatabase()
+  try {
+    const lab = validLabResponse()
+    await saveLab(db, lab)
+    await db.query(
+      'update public.feedback_forms set section_config=$1::jsonb',
+      [JSON.stringify({ csfSurvey: { agencyName: 'ISO 9001 agency' } })],
+    )
+    const staffId = '11111111-1111-4111-8111-111111111111'
+    const user = {
+      id: staffId,
+      email: 'staff@example.test',
+      role: 'authenticated',
+      aud: 'authenticated',
+      user_metadata: { full_name: 'Test Staff' },
+      app_metadata: { provider: 'email' },
+      created_at: '2026-01-01T00:00:00Z',
+    }
+    const profile = {
+      id: staffId,
+      email: user.email,
+      full_name: 'Test Staff',
+      role: 'staff',
+      office: 'Test Office',
+      is_active: true,
+    }
+    const expiry = Math.floor(Date.now() / 1000) + 3600
+    const encode = (value: unknown) =>
+      Buffer.from(JSON.stringify(value)).toString('base64url')
+    const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: staffId, exp: expiry, role: 'authenticated', aud: 'authenticated', email: user.email })}.local-test-signature`
+    const env = await readFile(
+      new URL('../src/lib/supabaseEnv.ts', import.meta.url),
+      'utf8',
+    )
+    const projectRef = env.match(/SUPABASE_PROJECT_REF = '([^']+)'/)?.[1]
+    if (!projectRef) throw new Error('Project reference not found')
+    await page.addInitScript(
+      ({ key, session }) => {
+        localStorage.setItem(key, JSON.stringify(session))
+      },
+      {
+        key: `sb-${projectRef}-auth-token`,
+        session: {
+          access_token: token,
+          refresh_token: 'local-test-refresh-token',
+          expires_at: expiry,
+          expires_in: 3600,
+          token_type: 'bearer',
+          user,
+        },
+      },
+    )
+    let deletions = 0
+    let missingCount = false
+    await page.context().route('**/*', async (route) => {
+      const request = route.request()
+      const url = new URL(request.url())
+      if (url.pathname.startsWith('/api/supabase/')) {
+        if (url.pathname.includes('/auth/v1/'))
+          return route.fulfill({ json: user })
+        const table = url.pathname.split('/').pop()
+        if (table === 'profiles')
+          return route.fulfill({
+            json: request.method() === 'GET' ? [profile] : null,
+          })
+        if (table === 'feedback_forms') {
+          if (request.method() === 'DELETE') {
+            deletions += 1
+            return route.fulfill({ json: [] })
+          }
+          if (request.method() === 'PATCH') {
+            const body = request.postDataJSON()
+            const id = url.searchParams.get('id')?.replace(/^eq\./, '')
+            if (body.section_config)
+              await db.query(
+                'update public.feedback_forms set section_config=$1::jsonb where id=$2',
+                [JSON.stringify(body.section_config), id],
+              )
+            if (typeof body.is_published === 'boolean')
+              await db.query(
+                'update public.feedback_forms set is_published=$1 where id=$2',
+                [body.is_published, id],
+              )
+            return route.fulfill({ json: [{ id }] })
+          }
+          const { rows } = await db.query('select * from public.feedback_forms')
+          return route.fulfill({ json: rows })
+        }
+        if (
+          table === 'lab_responses' ||
+          table === 'csf_responses' ||
+          table === 'evaluations'
+        ) {
+          if (request.method() === 'HEAD') {
+            if (missingCount && table === 'lab_responses')
+              return route.fulfill({ status: 200, body: '' })
+            const count =
+              table === 'lab_responses'
+                ? (await db.query('select * from public.lab_responses')).rows
+                    .length
+                : 0
+            return route.fulfill({
+              status: 200,
+              headers: { 'content-range': `*/${count}` },
+              body: '',
+            })
+          }
+          return route.fulfill({
+            json:
+              table === 'lab_responses'
+                ? (
+                    await db.query(
+                      'select id, submitted_at, response from public.lab_responses',
+                    )
+                  ).rows
+                : [],
+          })
+        }
+        return route.fulfill({ json: [] })
+      }
+      if (url.origin === 'http://127.0.0.1:4174') return route.continue()
+      return route.abort()
+    })
+    await page.goto('/forms')
+    await expect(
+      page.getByRole('heading', { name: 'Forms', exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByText('Customer Satisfaction Measurement', { exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByText('0 evaluations · 0 ISO 9001 · 1 ISO 17025', {
+        exact: true,
+      }),
+    ).toBeVisible()
+    await page
+      .locator('summary')
+      .filter({ hasText: 'ISO 17025 title, privacy and importance scale' })
+      .click()
+    await page
+      .getByLabel('Survey title', { exact: true })
+      .fill('Regional laboratory feedback')
+    await page.getByLabel('Survey version', { exact: true }).fill('Revision 8')
+    await page.getByLabel('Importance 1', { exact: true }).fill('Poor')
+    await page
+      .getByRole('button', { name: 'Save ISO 17025 settings', exact: true })
+      .click()
+    await expect(page.getByRole('status')).toContainText(
+      'without satisfaction terms',
+    )
+    await page.getByLabel('Importance 1', { exact: true }).fill('Not important')
+    await page
+      .getByRole('button', { name: 'Save ISO 17025 settings', exact: true })
+      .click()
+    await expect(page.getByRole('status')).toContainText(
+      'ISO 17025 settings saved',
+    )
+    const stored = (
+      await db.query<{
+        section_config: {
+          csfSurvey: { agencyName: string }
+          labSurvey: { title: string; version: string }
+        }
+      }>('select section_config from public.feedback_forms')
+    ).rows[0].section_config
+    expect(stored.labSurvey.title).toBe('Regional laboratory feedback')
+    expect(stored.labSurvey.version).toBe('Revision 8')
+    expect(stored.csfSurvey.agencyName).toBe('ISO 9001 agency')
+    await page
+      .getByRole('link', { name: 'ISO 17025 results', exact: true })
+      .click()
+    await expect(
+      page.getByRole('heading', { name: '1 laboratory response', exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Aggregate ratings', exact: true }),
+    ).toBeVisible()
+    await page
+      .locator('summary')
+      .filter({ hasText: 'Microbiological Laboratory' })
+      .click()
+    await expect(
+      page.getByText(
+        'Customer Satisfaction Feedback · ISO 17025 laboratory survey v1',
+        { exact: true },
+      ),
+    ).toBeVisible()
+    await expect(page.getByText(/Consent recorded:/)).toBeVisible()
+    await page.getByRole('link', { name: 'Back to Forms', exact: true }).click()
+    await page
+      .locator('summary')
+      .filter({ hasText: /^More$/ })
+      .click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    const dialog = page.getByRole('dialog', {
+      name: 'Delete link',
+      exact: true,
+    })
+    await expect(
+      dialog.getByRole('checkbox', {
+        name: /Also delete ISO 9001 and ISO 17025/,
+      }),
+    ).not.toBeChecked()
+    missingCount = true
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText(
+      'Could not verify laboratory responses',
+    )
+    expect(deletions).toBe(0)
+    expect(
+      (await db.query('select * from public.lab_responses')).rows,
+    ).toHaveLength(1)
+    missingCount = false
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(dialog).not.toBeVisible()
+    expect(deletions).toBe(0)
+    expect(
+      (await db.query('select * from public.lab_responses')).rows,
+    ).toHaveLength(1)
+    expect(
+      (
+        await db.query<{ is_published: boolean }>(
+          'select is_published from public.feedback_forms',
+        )
+      ).rows[0].is_published,
+    ).toBe(false)
+  } finally {
+    await db.close()
+  }
+})

@@ -65,7 +65,7 @@ function addPageNumbers(doc: PdfDoc): void {
     doc.setFontSize(8)
     doc.setTextColor(90, 111, 140)
     doc.text(
-      `Evaluation Tracker · DOST RO2 · Page ${page} of ${pageCount}`,
+      `Customer Satisfaction Measurement · DOST RO2 · Page ${page} of ${pageCount}`,
       PAGE_MARGIN,
       292,
     )

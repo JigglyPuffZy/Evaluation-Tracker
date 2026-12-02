@@ -187,9 +187,9 @@ export function LoginPage() {
             </div>
             <span className="login-center-badge">DOST Regional Office No. II</span>
             <h1 className="login-center-title">
-              Evaluation <span className="login-center-title-accent">Tracker</span>
+              Customer Satisfaction <span className="login-center-title-accent">Measurement</span>
             </h1>
-            <p className="login-center-lead">Training Evaluation Analytics</p>
+            <p className="login-center-lead">Customer Satisfaction Measurement</p>
           </header>
 
           <ul className="login-center-features" aria-label="App highlights">

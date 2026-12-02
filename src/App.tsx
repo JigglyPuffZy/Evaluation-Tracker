@@ -8,6 +8,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { ProgramDetailPage } from './pages/ProgramDetailPage'
 import { CsfFormDetailPage } from './pages/CsfFormDetailPage'
+import { LabResponsesPage } from './pages/LabResponsesPage'
 import { CustomerSatisfactionPage } from './pages/CustomerSatisfactionPage'
 import { FeedbackFormsPage } from './pages/FeedbackFormsPage'
 import { PublicFeedbackPage } from './pages/PublicFeedbackPage'
@@ -30,6 +31,7 @@ export default function App() {
                   <Route path="/forms" element={<FeedbackFormsPage />} />
                   <Route path="/csf" element={<CustomerSatisfactionPage />} />
                   <Route path="/csf/:formId" element={<CsfFormDetailPage />} />
+                  <Route path="/csf/:formId/laboratory" element={<LabResponsesPage />} />
                   <Route path="/programs" element={<ProgramsPage />} />
                   <Route path="/programs/:programId" element={<ProgramDetailPage />} />
                   <Route path="/evaluations" element={<Navigate to="/" replace />} />

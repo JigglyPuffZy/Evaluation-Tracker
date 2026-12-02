@@ -743,3 +743,48 @@
   .respondent-pair { grid-template-columns: 1fr 1fr; align-items: start; }
   .respondent-form { zoom: 0.68; }
 }
+
+/* Step-by-step CSF survey; paper and training form styles remain separate. */
+.csf-survey { --accent: #1766bb; --accent-deep: #144d8a; --accent-soft: #eaf3ff; }
+.csf-survey-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.csf-survey .public-form-field select {
+  width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: .75rem;
+  background: var(--card); padding: .65rem .75rem; color: var(--ink); font: inherit;
+}
+.csf-survey input:disabled, .csf-survey select:disabled { opacity: .65; background: var(--bg); }
+.csf-survey :is(input, select, textarea, button):focus-visible { outline: 3px solid #1766bb; outline-offset: 3px; }
+.csf-survey-notice { margin-top: 1.25rem; padding: 1rem; border: 1px solid #c5def8; border-radius: .9rem; background: #eff6ff; color: #173d66; font-size: .875rem; line-height: 1.65; overflow-wrap: anywhere; }
+.csf-survey-notice h3 { font-weight: 700; margin-bottom: .35rem; }
+.csf-survey-consent { display: flex; align-items: flex-start; gap: .7rem; margin-top: 1rem; font-size: .9rem; line-height: 1.6; }
+.csf-survey :is(input[type=radio], input[type=checkbox]) { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin-top: .2rem; accent-color: #1766bb; }
+.csf-survey-question { min-width: 0; border: 0; padding: 0; margin: 1.5rem 0 0; }
+.csf-survey-question legend { font-weight: 600; line-height: 1.6; margin-bottom: .7rem; color: var(--ink); }
+.csf-survey-options { display: grid; gap: .6rem; }
+.csf-survey-options label, .csf-survey-scale label { display: flex; align-items: flex-start; gap: .6rem; min-width: 0; border: 1px solid var(--line); border-radius: .75rem; padding: .8rem; cursor: pointer; font-size: .875rem; line-height: 1.45; }
+.csf-survey .is-selected { border-color: #1766bb; background: #eff6ff; color: #144d8a; box-shadow: inset 0 0 0 1px #1766bb; }
+.csf-survey-inline { grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); }
+.csf-survey-scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
+.csf-survey-scale label { align-items: center; flex-direction: column; padding: .65rem .25rem; text-align: center; }
+.csf-survey-scale label span { font-size: .68rem; overflow-wrap: anywhere; }
+.csf-survey-actions { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.75rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.csf-survey .public-form-success .public-form-btn { margin-top: 1.5rem; }
+@media (max-width: 380px) {
+  .csf-survey-scale { grid-template-columns: 1fr; }
+  .csf-survey-scale label { flex-direction: row; text-align: left; padding: .7rem; }
+  .csf-survey-scale label span { font-size: .8rem; }
+}
+
+.survey-type-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .65rem; padding: 1rem; border-bottom: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.survey-type-switch > span { font-weight: 600; font-size: .85rem; }
+.survey-type-switch a { padding: .65rem .8rem; border-radius: .7rem; border: 1px solid var(--line); font-size: .85rem; }
+.survey-type-switch a[aria-current=page] { color: #fff; background: #1766bb; border-color: #1766bb; }
+.survey-type-switch small { flex-basis: 100%; text-align: center; font-size: .75rem; color: var(--muted); }
+.lab-rating-section { margin-top: 1.5rem; }
+.lab-rating-table { margin-top: .75rem; border-collapse: collapse; width: 100%; table-layout: fixed; font-size: .85rem; }
+.lab-rating-table th, .lab-rating-table td { border-bottom: 1px solid var(--line); padding: .2rem; text-align: center; }
+.lab-rating-table th:first-child { width: 30%; text-align: left; overflow-wrap: anywhere; }
+.lab-rating-table td label { display: flex; justify-content: center; align-items: center; min-height: 44px; border-radius: .5rem; cursor: pointer; }
+.lab-rating-table td input { margin: 0; }
+.lab-survey .lab-score-options { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: .75rem; }
+.lab-survey .lab-score-options label { justify-content: center; align-items: center; padding: .65rem .3rem; gap: .3rem; min-height: 44px; }
+@media (min-width: 640px) { .lab-survey .lab-score-ten { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
