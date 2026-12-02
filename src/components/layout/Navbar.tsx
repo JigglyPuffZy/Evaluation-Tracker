@@ -130,14 +130,14 @@ export function Navbar() {
           </span>
         </Link>
 
-        <div className="navbar-user-zone flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="navbar-user-zone">
           {user ? (
-            <div className="navbar-user-pill hidden items-center gap-2.5 sm:flex">
+            <div className="navbar-user-pill" aria-label={`Signed in as ${user.displayName}, ${roleLabel(user.role)}`}>
               <span className="navbar-avatar" aria-hidden="true">
                 {userInitials(user.displayName)}
               </span>
-              <span className="min-w-0 leading-tight">
-                <span className="block max-w-[7.5rem] truncate text-sm font-medium text-white">
+              <span className="hidden min-w-0 leading-tight sm:block">
+                <span className="navbar-user-name" title={user.displayName}>
                   {user.displayName}
                 </span>
                 <span
@@ -151,7 +151,7 @@ export function Navbar() {
               </span>
             </div>
           ) : null}
-          <button type="button" onClick={handleSignOut} className="navbar-signout">
+          <button type="button" onClick={handleSignOut} className="navbar-signout" aria-label="Sign out" title="Sign out">
             <SignOutIcon />
             <span className="hidden sm:inline">Sign out</span>
           </button>
