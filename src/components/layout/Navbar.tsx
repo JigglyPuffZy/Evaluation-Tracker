@@ -8,9 +8,25 @@ const navItems = [
   { to: '/forms', label: 'Forms', end: false, icon: FormsIcon },
   { to: '/programs', label: 'Trainings', end: false, icon: TrainingsIcon },
   { to: '/csf', label: 'Satisfaction', end: false, icon: SatisfactionIcon },
-  { to: '/responses/iso9001', label: 'ISO 9001', end: false, icon: FormsIcon },
-  { to: '/responses/iso17025', label: 'ISO 17025', end: false, icon: FormsIcon },
+  { to: '/responses/iso9001', label: 'ISO 9001', end: false, icon: OfficeIcon },
+  { to: '/responses/iso17025', label: 'ISO 17025', end: false, icon: LaboratoryIcon },
 ] as const
+
+function OfficeIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d="M3 17h14M5 17V3h10v14M8 17v-4h4v4M8 6h1m2 0h1M8 9h1m2 0h1" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function LaboratoryIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d="M7 3h6M8 3v5l-4 7a1.4 1.4 0 0 0 1.2 2h9.6a1.4 1.4 0 0 0 1.2-2l-4-7V3M6 12h8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
 
 function SatisfactionIcon() {
   return (
@@ -114,23 +130,6 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav className="glass-nav-pill navbar-navigation" aria-label="Main">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              aria-label={item.label}
-              end={item.end}
-              className={({ isActive }) =>
-                ['navbar-nav-link shrink-0 whitespace-nowrap', isActive ? 'navbar-nav-link-active' : ''].filter(Boolean).join(' ')
-              }
-            >
-              <item.icon />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-
         <div className="navbar-user-zone flex shrink-0 items-center gap-2 sm:gap-3">
           {user ? (
             <div className="navbar-user-pill hidden items-center gap-2.5 sm:flex">
@@ -157,6 +156,34 @@ export function Navbar() {
             <span className="hidden sm:inline">Sign out</span>
           </button>
         </div>
+      </div>
+      <div className="navbar-navigation-surface">
+        <nav className="navbar-navigation" aria-label="Main">
+          {[
+            { label: 'Workspace', items: navItems.slice(0, 4) },
+            { label: 'Survey responses', items: navItems.slice(4) },
+          ].map((group) => (
+            <div key={group.label} className="navbar-nav-group">
+              <span className="navbar-group-label">{group.label}</span>
+              <div className="navbar-group-links">
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    aria-label={item.label}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      ['navbar-nav-link', isActive ? 'navbar-nav-link-active' : ''].filter(Boolean).join(' ')
+                    }
+                  >
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </NavLink>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
       </div>
     </header>
   )
