@@ -5,14 +5,18 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { StaffSignInPanel } from '../components/auth/StaffSignInPanel'
+import { LandingSurvey } from '../components/feedback/LandingSurvey'
+import '../public-feedback.css'
+import { useAuth } from '../context/AuthContext'
 import { CsfFace } from '../components/feedback/CsfFace'
 import { BrandLogo } from '../components/ui/BrandLogo'
 import { fetchLandingStats, type LandingStats } from '../lib/feedbackFormDb'
 import '../welcome.css'
 
-const OFFICE_SURVEY = '/login?view=survey&survey=iso9001'
-const LAB_SURVEY = '/login?view=survey&survey=iso17025'
+const OFFICE_SURVEY = '/welcome?survey=iso9001'
+const LAB_SURVEY = '/welcome?survey=iso17025'
 
 type StatsState =
   | { status: 'loading' }
@@ -271,6 +275,7 @@ function SurveyChooser({ onClose }: { onClose: () => void }) {
             <Link
               key={choice.tag}
               to={choice.to}
+              onClick={onClose}
               className="wlm-option"
               style={{ '--d': index } as CSSProperties}
             >
@@ -298,6 +303,29 @@ function SurveyChooser({ onClose }: { onClose: () => void }) {
 export function WelcomePage() {
   const [scrolled, setScrolled] = useState(false)
   const [chooserOpen, setChooserOpen] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const { isAuthenticated } = useAuth()
+  const signingIn = params.get('signin') === '1'
+  const surveyParam = params.get('survey')
+  const surveyType =
+    surveyParam === 'iso9001' || surveyParam === 'iso17025' ? surveyParam : null
+  const mode = signingIn ? 'signin' : surveyType ? 'survey' : 'home'
+
+  // Each mode change starts at the top of the page.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [mode])
+
+  function openSignIn() {
+    setParams({ signin: '1' })
+  }
+  function closeSignIn() {
+    setParams({})
+  }
+  function giveFeedback() {
+    closeSignIn()
+    setChooserOpen(true)
+  }
 
   function trackHeroGlow(event: PointerEvent<HTMLElement>) {
     const box = event.currentTarget.getBoundingClientRect()
@@ -315,6 +343,10 @@ export function WelcomePage() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  if (signingIn && isAuthenticated) {
+    return <Navigate to="/" replace />
+  }
+
   return (
     <div className="wl">
       {chooserOpen && <SurveyChooser onClose={() => setChooserOpen(false)} />}
@@ -328,15 +360,47 @@ export function WelcomePage() {
             </span>
           </Link>
           <nav className="wl-nav" aria-label="Primary">
-            <Link to="/login" className="wl-nav-cta">
-              Staff sign in
-            </Link>
+            {mode === 'survey' ? (
+              <div className="wl-switch" role="group" aria-label="Survey type">
+                <Link
+                  to={OFFICE_SURVEY}
+                  aria-current={surveyType === 'iso9001' ? 'page' : undefined}
+                >
+                  <OfficeIcon />
+                  ISO 9001
+                </Link>
+                <Link
+                  to={LAB_SURVEY}
+                  aria-current={surveyType === 'iso17025' ? 'page' : undefined}
+                >
+                  <LabIcon />
+                  ISO 17025
+                </Link>
+              </div>
+            ) : null}
+            {isAuthenticated ? (
+              <Link to="/" className="wl-nav-cta">
+                Open dashboard
+              </Link>
+            ) : signingIn ? (
+              <button type="button" className="wl-nav-cta" onClick={giveFeedback}>
+                Give feedback
+              </button>
+            ) : mode === 'survey' ? (
+              <Link to="/welcome" className="wl-nav-cta wl-nav-home">
+                Home
+              </Link>
+            ) : (
+              <button type="button" className="wl-nav-cta" onClick={openSignIn}>
+                Staff sign in
+              </button>
+            )}
           </nav>
         </div>
       </header>
 
       <main>
-        <section className="wlh" onPointerMove={trackHeroGlow}>
+        <section className={`wlh ${mode === 'home' ? '' : `is-away is-${mode}`}`} onPointerMove={trackHeroGlow}>
           <div className="wlh-bg" aria-hidden="true">
             <span className="wlh-glow wlh-glow-a" />
             <span className="wlh-glow wlh-glow-b" />
@@ -361,7 +425,7 @@ export function WelcomePage() {
             {FLOATING_FACES.map((item, index) => (
               <span
                 key={index}
-                className={`wlh-emoji is-${item.style} ${item.mobile ? '' : 'is-desktop'}`}
+                className={`wlh-emoji is-${item.style} ${item.mobile ? '' : 'is-desktop'} ${item.left < 10 || item.left > 90 ? 'is-edge' : ''}`}
                 style={
                   {
                     left: `${item.left}%`,
@@ -380,7 +444,8 @@ export function WelcomePage() {
             ))}
           </div>
 
-          <div className="wlh-inner">
+          <div className="wlh-stack">
+          <div className="wlh-inner" inert={mode !== 'home'} aria-hidden={mode !== 'home'}>
             <div className="wlh-copy">
               <span className="wlh-eyebrow">
                 <span className="wlh-eyebrow-dot" />
@@ -466,6 +531,20 @@ export function WelcomePage() {
                 </span>
               </div>
             </div>
+          </div>
+
+          {surveyType ? (
+            <div className="wlv" key={surveyType}>
+              <LandingSurvey />
+            </div>
+          ) : null}
+
+          <StaffSignInPanel
+            active={signingIn}
+            onBack={closeSignIn}
+            onGiveFeedback={giveFeedback}
+            daily={statsState.status === 'ready' ? statsState.stats.daily : null}
+          />
           </div>
         </section>
 

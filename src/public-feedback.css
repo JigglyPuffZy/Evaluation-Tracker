@@ -994,3 +994,558 @@
 .iso-card-title { font-size: .72rem; letter-spacing: .085em; text-transform: uppercase; font-weight: 700; color: #174985; }
 .iso-question-card .iso-recommend-categories { margin-top: 1rem; padding: 0; }
 .iso-form-card > .public-form-field + .public-form-field { margin-top: 1.15rem; }
+
+/* =====================================================================
+   Survey theme + motion (matches the landing page: navy, blue, white)
+   Applies to both ISO 9001 and ISO 17025 surveys.
+   ===================================================================== */
+@keyframes sv-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sv-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@keyframes sv-ping {
+  0% { box-shadow: 0 0 0 0 rgba(27, 125, 230, 0.45); }
+  70% { box-shadow: 0 0 0 10px rgba(27, 125, 230, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(27, 125, 230, 0); }
+}
+@keyframes sv-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-40px, 30px, 0) scale(1.12); }
+}
+@keyframes sv-shine {
+  to { background-position: 200% 0; }
+}
+
+/* Header bar: same navy as the landing hero */
+.survey-navigation {
+  background: linear-gradient(115deg, #00132b 0%, #002855 55%, #003a7a 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px rgba(0, 19, 43, 0.25);
+  overflow: hidden;
+  isolation: isolate;
+}
+.survey-navigation::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 28rem;
+  height: 28rem;
+  top: -18rem;
+  right: 8%;
+  border-radius: 50%;
+  background: rgba(77, 163, 255, 0.35);
+  filter: blur(70px);
+  animation: sv-drift 14s ease-in-out infinite alternate;
+}
+.survey-navigation-brand {
+  color: inherit;
+  text-decoration: none;
+}
+.survey-navigation-brand:hover .survey-navigation-name {
+  color: #cfe5ff;
+}
+.survey-navigation-name {
+  transition: color 0.2s ease;
+}
+.survey-navigation-standards {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.survey-navigation-standard,
+.survey-navigation-workspace a {
+  transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+.survey-navigation-standard:hover,
+.survey-navigation-workspace a:hover {
+  transform: translateY(-1px);
+}
+.survey-navigation-standard[aria-current='page'] {
+  color: #002855;
+  box-shadow: 0 8px 20px rgba(0, 10, 30, 0.3);
+}
+
+/* Page backdrop */
+.csf-survey.iso-survey {
+  position: relative;
+  min-height: calc(100svh - 87px);
+  background:
+    radial-gradient(900px 380px at 12% -8%, rgba(77, 163, 255, 0.2), transparent 60%),
+    radial-gradient(800px 360px at 96% 0%, rgba(0, 87, 184, 0.14), transparent 60%),
+    #f4f8fd;
+  isolation: isolate;
+}
+.csf-survey.iso-survey::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 26rem;
+  background-image:
+    linear-gradient(rgba(0, 87, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 87, 184, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(180deg, #000, transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent);
+  pointer-events: none;
+}
+
+/* Survey header */
+.iso-survey .iso-survey-header {
+  align-items: center;
+  animation: sv-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.iso-survey-header .public-form-kicker {
+  color: #1b7de6;
+}
+.iso-survey-header .public-form-header-title {
+  font-size: clamp(1.2rem, 2vw, 1.45rem);
+  color: #002855;
+  letter-spacing: -0.02em;
+}
+.iso-header-badge {
+  border-color: #d3e3f8;
+  color: #0057b8;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(6px);
+}
+
+/* Stepper */
+.iso-stepper {
+  border-color: #dfe9f6;
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 18px 40px rgba(0, 40, 85, 0.08);
+  animation: sv-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+.lab-survey .iso-stepper ol {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.iso-stepper li:not(:last-child)::after {
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1b7de6, #4da3ff) left / 0% 100% no-repeat, #e3ebf5;
+  transition: background-size 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.iso-stepper li.is-complete::after {
+  background: linear-gradient(90deg, #1b7de6, #4da3ff) left / 100% 100% no-repeat, #e3ebf5;
+}
+.iso-step-node {
+  transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.iso-stepper .is-complete {
+  color: #0057b8;
+}
+.iso-stepper .is-complete .iso-step-node {
+  color: #0057b8;
+  background: #e3effc;
+  border-color: #bcd6f5;
+}
+.iso-stepper .is-current {
+  color: #002855;
+}
+.iso-stepper .is-current .iso-step-node {
+  background: linear-gradient(135deg, #1b7de6, #0057b8);
+  border-color: transparent;
+  transform: scale(1.08);
+  animation: sv-ping 2.2s ease-out infinite;
+}
+
+/* Step heading changes with each step */
+.iso-step-heading {
+  animation: sv-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.iso-step-count {
+  color: #1b7de6;
+}
+.iso-step-heading .public-form-title {
+  color: #002855;
+  letter-spacing: -0.02em;
+  outline: none;
+}
+
+/* Cards rise in one after another on every step */
+.iso-form-card {
+  border-color: #e0e9f5;
+  border-radius: 1.2rem;
+  box-shadow: 0 14px 34px rgba(0, 40, 85, 0.06);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.iso-form-card:focus-within {
+  border-color: #c4dbf6;
+  box-shadow: 0 18px 40px rgba(0, 87, 184, 0.1);
+}
+.iso-step-fields > *,
+.lab-step-card,
+.iso-complete {
+  animation: sv-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.iso-step-fields > :nth-child(2) { animation-delay: 0.07s; }
+.iso-step-fields > :nth-child(3) { animation-delay: 0.14s; }
+.iso-step-fields > :nth-child(4) { animation-delay: 0.21s; }
+.iso-step-fields > :nth-child(5) { animation-delay: 0.28s; }
+.iso-card-heading h3,
+.iso-card-title,
+.iso-question-card .iso-choice-group > legend {
+  color: #0057b8;
+}
+
+/* Lab survey content inside the shared card */
+.lab-step-card .csf-survey-fields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.lab-step-card .public-form-muted:first-child {
+  margin-top: 0;
+}
+.lab-survey .csf-survey-options label {
+  border-color: #e4e9f1;
+  border-radius: 0.65rem;
+  color: #435873;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.lab-survey .csf-survey-options label:hover {
+  border-color: #b5c9ec;
+  background: #f8faff;
+}
+.lab-survey .lab-rating-table td label {
+  transition: background 0.2s ease;
+}
+.lab-survey .lab-rating-table td label:hover {
+  background: #f1f6fe;
+}
+.lab-survey .iso-form-actions {
+  margin-top: 1rem;
+}
+
+/* Inputs */
+.csf-survey .public-form-field :is(input, select, textarea) {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.csf-survey .public-form-field :is(input, select, textarea):focus {
+  border-color: #1b7de6;
+  box-shadow: 0 0 0 4px rgba(27, 125, 230, 0.14);
+  outline: none;
+}
+.csf-survey input[type='radio'],
+.csf-survey input[type='checkbox'] {
+  accent-color: #0057b8;
+}
+
+/* Choices */
+.iso-choice-options label,
+.iso-score-options label {
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.iso-choice-options label:hover:not(:has(input:disabled)),
+.iso-score-options label:hover {
+  transform: translateY(-1px);
+}
+.iso-choice-options label.is-selected,
+.csf-survey-options label.is-selected {
+  border-color: #1b7de6;
+  background: #eef5fe;
+  color: #003d82;
+  box-shadow: inset 0 0 0 1px #1b7de6, 0 6px 16px rgba(0, 87, 184, 0.1);
+  animation: sv-pop 0.35s ease;
+}
+.iso-rating-choice {
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.iso-rating-choice.is-selected {
+  background: #e3effc;
+  border-color: #8fbcf0;
+  animation: sv-pop 0.35s ease;
+}
+.iso-score-options label.is-selected {
+  background: linear-gradient(135deg, #1b7de6, #0057b8);
+  border-color: transparent;
+  box-shadow: 0 10px 22px rgba(0, 87, 184, 0.3);
+  animation: sv-pop 0.35s ease;
+}
+
+/* Buttons (shared look with the landing page) */
+.csf-survey .iso-form-actions .public-form-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+}
+.csf-survey .iso-form-actions .public-form-btn > span {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+.csf-survey .iso-form-actions .public-form-btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #1b7de6, #0057b8 55%, #003d82);
+  box-shadow: 0 12px 26px rgba(0, 87, 184, 0.3);
+  font-weight: 700;
+}
+.csf-survey .iso-form-actions .public-form-btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.3) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.8s ease;
+}
+.csf-survey .iso-form-actions .public-form-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1b7de6, #0057b8 55%, #003d82);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(0, 87, 184, 0.4);
+}
+.csf-survey .iso-form-actions .public-form-btn-primary:hover::after {
+  transform: translateX(120%);
+}
+.csf-survey .iso-form-actions .public-form-btn-primary:hover > span {
+  transform: translateX(3px);
+}
+.csf-survey .iso-form-actions .public-form-btn-secondary:hover:not(:disabled) {
+  border-color: #b5c9ec;
+  color: #0057b8;
+}
+.csf-survey .iso-form-actions .public-form-btn-secondary:hover:not(:disabled) > span {
+  transform: translateX(-3px);
+}
+
+/* Completion */
+.iso-complete-icon {
+  color: #fff;
+  background: linear-gradient(135deg, #3b9bff, #0057b8);
+  border-color: #e3effc;
+  animation: sv-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both, sv-ping 2.4s ease-out 0.8s infinite;
+}
+.iso-complete h3 {
+  color: #002855;
+  background: linear-gradient(90deg, #002855, #1b7de6, #002855);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sv-shine 5s linear infinite;
+}
+
+/* Error message nudges in */
+.iso-form-error {
+  animation: sv-rise 0.35s ease both;
+}
+
+@media (max-width: 640px) {
+  .lab-survey .iso-stepper ol {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .survey-navigation::before,
+  .iso-survey *,
+  .iso-survey .iso-survey-header,
+  .iso-stepper {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* =====================================================================
+   Survey on the landing page's animated navy background
+   ===================================================================== */
+.csf-survey.iso-survey {
+  background: #001a38;
+}
+html:has(.sv-backdrop),
+body:has(.sv-backdrop) {
+  background: #001a38;
+}
+.csf-survey.iso-survey::before {
+  display: none;
+}
+.sv-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 560px at 85% 10%, rgba(27, 125, 230, 0.35), transparent 60%),
+    radial-gradient(900px 500px at 0% 100%, rgba(0, 87, 184, 0.35), transparent 60%),
+    linear-gradient(165deg, #00132b 0%, #001a38 40%, #002855 75%, #003a7a 100%);
+}
+.sv-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  animation: sv-drift 18s ease-in-out infinite alternate;
+}
+.sv-glow-a {
+  width: 36rem;
+  height: 36rem;
+  top: -12rem;
+  right: -8rem;
+  background: rgba(77, 163, 255, 0.35);
+}
+.sv-glow-b {
+  width: 30rem;
+  height: 30rem;
+  bottom: -14rem;
+  left: 15%;
+  background: rgba(27, 125, 230, 0.28);
+  animation-delay: -9s;
+}
+.sv-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 20%, transparent 75%);
+}
+.sv-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #d6e8ff;
+  box-shadow: 0 0 6px rgba(160, 205, 255, 0.9);
+  animation: sv-twinkle 3.8s ease-in-out infinite;
+}
+@keyframes sv-twinkle {
+  0%, 100% { opacity: 0.12; transform: scale(0.8); }
+  50% { opacity: 0.9; transform: scale(1.3); }
+}
+.sv-face {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  animation: sv-face-pop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--i) * 120ms + 0.6s);
+}
+.sv-face-in {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  animation: sv-face-float var(--dur) ease-in-out var(--delay) infinite;
+}
+.sv-face.is-solid .sv-face-in {
+  color: #0057b8;
+  background: #fff;
+  box-shadow: 0 16px 36px rgba(0, 10, 30, 0.4);
+}
+.sv-face.is-solid svg g[stroke] { stroke: #fff; }
+.sv-face.is-blue .sv-face-in {
+  color: #fff;
+  background: linear-gradient(135deg, #4da3ff, #0057b8);
+  box-shadow: 0 16px 36px rgba(0, 30, 80, 0.45), 0 0 30px rgba(77, 163, 255, 0.45);
+}
+.sv-face.is-blue svg g[stroke] { stroke: #0057b8; }
+.sv-face.is-glass .sv-face-in {
+  color: #d6e8ff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.sv-face.is-glass svg g[stroke] { stroke: #0b2550; }
+@keyframes sv-face-pop {
+  from { opacity: 0; transform: scale(0.2) rotate(-25deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sv-face-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-8deg); }
+  25% { transform: translate3d(6px, -14px, 0) rotate(4deg); }
+  50% { transform: translate3d(-4px, -22px, 0) rotate(10deg); }
+  75% { transform: translate3d(-8px, -8px, 0) rotate(-2deg); }
+}
+/* Keep faces in the side gutters, away from the form */
+@media (max-width: 80rem) {
+  .sv-face { display: none; }
+}
+
+/* Header bar blends into the backdrop */
+.survey-navigation {
+  background: rgba(0, 19, 43, 0.55);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Text that sits directly on navy */
+.iso-survey-header .public-form-kicker,
+.iso-step-count {
+  color: #7cc0ff;
+}
+.iso-survey-header .public-form-header-title,
+.iso-step-heading .public-form-title {
+  color: #fff;
+}
+.iso-survey-header .public-form-muted,
+.iso-required-note {
+  color: rgba(222, 236, 255, 0.72);
+}
+.iso-header-badge {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+}
+.iso-survey-form > .csf-survey-notice {
+  color: #dbeafe;
+}
+
+/* Floating white surfaces on navy */
+.iso-stepper {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 24px 60px rgba(0, 8, 28, 0.35);
+}
+.iso-form-card {
+  border-color: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 24px 60px rgba(0, 8, 28, 0.3);
+}
+.iso-form-card:focus-within {
+  border-color: #fff;
+  box-shadow: 0 28px 70px rgba(0, 8, 28, 0.4), 0 0 0 4px rgba(124, 192, 255, 0.25);
+}
+
+/* Buttons on navy */
+.csf-survey .iso-form-actions .public-form-btn-secondary {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+}
+.csf-survey .iso-form-actions .public-form-btn-secondary:hover:not(:disabled) {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.16);
+}
+.csf-survey .iso-form-actions .public-form-btn-secondary:disabled {
+  opacity: 0.45;
+}
+.csf-survey .iso-form-actions .public-form-btn-primary {
+  color: #002855;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(0, 10, 30, 0.35);
+}
+.csf-survey .iso-form-actions .public-form-btn-primary::after {
+  background: linear-gradient(105deg, transparent 35%, rgba(27, 125, 230, 0.18) 50%, transparent 65%);
+}
+.csf-survey .iso-form-actions .public-form-btn-primary:hover:not(:disabled) {
+  color: #002855;
+  background: linear-gradient(135deg, #e3f0ff, #ffffff);
+  box-shadow: 0 18px 40px rgba(0, 10, 30, 0.45), 0 0 0 6px rgba(124, 192, 255, 0.18);
+}
+
+@media print {
+  .sv-backdrop { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-backdrop * { animation: none !important; }
+  .sv-star { opacity: 0.5; }
+}

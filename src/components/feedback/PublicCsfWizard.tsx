@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { PublicFeedbackForm } from '../../types/feedbackForm'
+import { SurveyBackdrop } from './SurveyBackdrop'
 import {
   CSF_CC1_OPTIONS,
   CSF_CC2_OPTIONS,
@@ -203,6 +204,7 @@ function CsfSurvey({
 
   return (
     <div className="public-form-shell csf-survey iso-survey">
+      <SurveyBackdrop />
       <header className="public-form-header iso-survey-header">
         <BrandLogo size="sm" withBackground />
         <div>
@@ -254,7 +256,7 @@ function CsfSurvey({
             ))}
           </ol>
         </div>
-        <div className="iso-step-heading">
+        <div className="iso-step-heading" key={step}>
           <div>
             <p className="iso-step-count" aria-live="polite">
               {step === 5 ? 'All done' : `Step ${step + 1} of 6`}

@@ -18,7 +18,11 @@ export function SurveyNavigation({ landing = false }: { landing?: boolean }) {
     <>
       <header className="survey-navigation">
         <div className="survey-navigation-inner">
-          <div className="survey-navigation-brand">
+          <Link
+            to="/welcome"
+            className="survey-navigation-brand"
+            aria-label="DOST RO2 home"
+          >
             <BrandLogo size="sm" withBackground />
             <div>
               <span className="survey-navigation-agency">DOST RO2</span>
@@ -26,7 +30,7 @@ export function SurveyNavigation({ landing = false }: { landing?: boolean }) {
                 Customer Satisfaction Measurement
               </span>
             </div>
-          </div>
+          </Link>
           <div className="survey-navigation-controls">
             <nav
               aria-label="Survey type"

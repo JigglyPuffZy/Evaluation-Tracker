@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { PublicFeedbackForm } from '../../types/feedbackForm'
+import { SurveyBackdrop } from './SurveyBackdrop'
 import {
   LABORATORIES,
   LAB_SERVICES,
@@ -136,8 +137,9 @@ export function PublicLabWizard({ form }: { form: PublicFeedbackForm }) {
   }
   const locked = submitting || attempted.current !== null
   return (
-    <div className="public-form-shell csf-survey lab-survey">
-      <header className="public-form-header">
+    <div className="public-form-shell csf-survey iso-survey lab-survey">
+      <SurveyBackdrop />
+      <header className="public-form-header iso-survey-header">
         <BrandLogo size="sm" withBackground />
         <div>
           <p className="public-form-kicker">ISO 17025 · Laboratory services</p>
@@ -146,9 +148,11 @@ export function PublicLabWizard({ form }: { form: PublicFeedbackForm }) {
             {form.trainingTitle} · {settings.version}
           </p>
         </div>
+        <span className="iso-header-badge">Laboratory feedback</span>
       </header>
+      <div className="iso-survey-content">
       <div
-        className="public-form-progress"
+        className="iso-stepper"
         role="progressbar"
         aria-label="Laboratory survey progress"
         aria-valuemin={1}
@@ -158,23 +162,49 @@ export function PublicLabWizard({ form }: { form: PublicFeedbackForm }) {
           done ? 'Completed' : `Step ${step + 1} of 4: ${LAB_STEPS[step]}`
         }
       >
-        <div
-          className="public-form-progress-fill"
-          style={{ width: `${done ? 100 : (step + 1) * 25}%` }}
-        />
+        <ol aria-hidden="true">
+          {[...LAB_STEPS.map((label) => (label === 'Overall perception & recommendation' ? 'Overall & recommend' : label)), 'Complete'].map((label, index) => {
+            const position = done ? 4 : step
+            return (
+              <li
+                key={label}
+                className={
+                  index < position
+                    ? 'is-complete'
+                    : index === position
+                      ? 'is-current'
+                      : ''
+                }
+              >
+                <span className="iso-step-node">
+                  {index < position ? '✓' : index + 1}
+                </span>
+                <span className="iso-step-name">{label}</span>
+              </li>
+            )
+          })}
+        </ol>
       </div>
-      <p className="public-form-step-label" aria-live="polite">
-        {done ? 'Completed' : `Step ${step + 1} of 4 · ${LAB_STEPS[step]}`}
-      </p>
-      <form className="public-form-card" noValidate onSubmit={submit}>
-        <h2 className="public-form-title" tabIndex={-1} ref={title}>
-          {done ? 'Thank you!' : LAB_STEPS[step]}
-        </h2>
+      <div className="iso-step-heading" key={done ? 'done' : step}>
+        <div>
+          <p className="iso-step-count" aria-live="polite">
+            {done ? 'All done' : `Step ${step + 1} of 4`}
+          </p>
+          <h2 className="public-form-title" tabIndex={-1} ref={title}>
+            {done ? 'Thank you!' : LAB_STEPS[step]}
+          </h2>
+        </div>
+        <span className="iso-required-note">
+          {done ? 'Response saved successfully' : '* Required fields'}
+        </span>
+      </div>
+      <form className="iso-survey-form" noValidate onSubmit={submit}>
         {done ? (
-          <div className="public-form-success">
-            <div className="public-form-success-icon" aria-hidden="true">
+          <section className="iso-form-card iso-complete" aria-live="polite">
+            <div className="iso-complete-icon" aria-hidden="true">
               ✓
             </div>
+            <h3>Thank you!</h3>
             <p className="public-form-lead">
               Your feedback has been recorded.
               <br />
@@ -182,14 +212,15 @@ export function PublicLabWizard({ form }: { form: PublicFeedbackForm }) {
             </p>
             <button
               type="button"
-              className="public-form-btn public-form-btn-primary"
+              className="public-form-btn public-form-btn-secondary"
               onClick={restart}
             >
-              Submit another response
+              Submit another response <span aria-hidden="true">↗</span>
             </button>
-          </div>
+          </section>
         ) : (
           <>
+            <div className="iso-form-card lab-step-card" key={step}>
             <fieldset className="csf-survey-fields" disabled={locked}>
               {step === 0 ? (
                 <>
@@ -390,9 +421,10 @@ export function PublicLabWizard({ form }: { form: PublicFeedbackForm }) {
                 </>
               ) : null}
             </fieldset>
+            </div>
             {error ? (
               <p
-                className="public-form-error"
+                className="public-form-error iso-form-error"
                 role="alert"
                 ref={alert}
                 tabIndex={-1}
@@ -400,14 +432,14 @@ export function PublicLabWizard({ form }: { form: PublicFeedbackForm }) {
                 {error}
               </p>
             ) : null}
-            <div className="csf-survey-actions">
+            <div className="csf-survey-actions iso-form-actions">
               <button
                 type="button"
                 className="public-form-btn public-form-btn-secondary"
                 disabled={step === 0 || locked}
                 onClick={() => move(step - 1)}
               >
-                Back
+                <span aria-hidden="true">←</span> Back
               </button>
               <button
                 type="submit"
@@ -421,11 +453,13 @@ export function PublicLabWizard({ form }: { form: PublicFeedbackForm }) {
                       ? 'Retry submission'
                       : 'Submit response'
                     : 'Next'}
+                {!submitting ? <span aria-hidden="true">→</span> : null}
               </button>
             </div>
           </>
         )}
       </form>
+      </div>
     </div>
   )
 }
