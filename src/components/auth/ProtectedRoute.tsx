@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 
 function AuthLoadingScreen() {
@@ -11,13 +11,17 @@ function AuthLoadingScreen() {
 
 export function ProtectedRoute() {
   const { isAuthenticated, isLoading } = useAuth()
+  const location = useLocation()
 
   if (isLoading) {
     return <AuthLoadingScreen />
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />
+    // Visitors on the bare root see the public landing page; deep links
+    // into the admin area still go straight to the staff sign-in.
+    const target = location.pathname === '/' ? '/welcome' : '/login'
+    return <Navigate to={target} replace />
   }
 
   return <Outlet />

@@ -30,6 +30,7 @@ SQL files are manual maintenance tools, not application runtime imports. Keep th
 - `supabase/csf-iso-survey.sql`: validated CSF survey submissions, consent receipts, active-user access rules, and duplicate retry protection.
 - `supabase/csf-iso17025.sql`: separate laboratory responses, validated public submissions, and laboratory title/version/importance-scale configuration.
 - `supabase/csf-landing-survey.sql`: dedicated general landing survey and its published metadata RPC.
+- `supabase/landing-stats.sql`: aggregate-only public statistics RPC (`get_public_landing_stats`) that powers the live results on the `/welcome` page. Until it is applied, the page shows a static summary instead.
 - `supabase/create-admin.sql`: administrator account maintenance.
 - `supabase/features-queries.sql`: operational queries.
 - `supabase/verify-graphs.sql`: chart data diagnostics.

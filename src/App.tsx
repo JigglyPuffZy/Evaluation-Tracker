@@ -14,6 +14,7 @@ import { CustomerSatisfactionPage } from './pages/CustomerSatisfactionPage'
 import { FeedbackFormsPage } from './pages/FeedbackFormsPage'
 import { PublicFeedbackPage } from './pages/PublicFeedbackPage'
 import { ProgramsPage } from './pages/ProgramsPage'
+import { WelcomePage } from './pages/WelcomePage'
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
         <EvaluationDataProvider>
           <BrowserRouter>
             <Routes>
+              <Route path="/welcome" element={<WelcomePage />} />
               <Route path="/f/:slug" element={<PublicFeedbackPage />} />
               <Route element={<GuestRoute />}>
                 <Route path="/login" element={<LoginPage />} />
@@ -40,7 +42,7 @@ export default function App() {
                   <Route path="/evaluations" element={<Navigate to="/" replace />} />
                 </Route>
               </Route>
-              <Route path="*" element={<Navigate to="/login" replace />} />
+              <Route path="*" element={<Navigate to="/welcome" replace />} />
             </Routes>
           </BrowserRouter>
         </EvaluationDataProvider>

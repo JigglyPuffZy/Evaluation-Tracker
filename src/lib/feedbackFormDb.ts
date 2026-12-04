@@ -379,6 +379,55 @@ export async function fetchLandingFeedbackForm(): Promise<PublicFeedbackForm | n
   return mapPublicFeedbackForm(data)
 }
 
+export type LandingStats = {
+  total: number
+  last30Days: number
+  averageRating: number | null
+  satisfiedPercent: number | null
+  distribution: [number, number, number, number, number]
+  daily: { day: string; count: number }[]
+  lastResponseAt: string | null
+}
+
+/** Aggregate-only public statistics for the welcome page. */
+export async function fetchLandingStats(): Promise<LandingStats> {
+  const { data, error } = await supabase.rpc('get_public_landing_stats')
+  if (error) throw new Error(error.message)
+  if (!data || typeof data !== 'object') {
+    throw new Error('Landing statistics are unavailable.')
+  }
+  const record = data as Record<string, unknown>
+  const num = (value: unknown) => {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : 0
+  }
+  const optional = (value: unknown) =>
+    value === null || value === undefined ? null : num(value)
+  const distribution = (record.distribution ?? {}) as Record<string, unknown>
+  const daily = Array.isArray(record.daily) ? record.daily : []
+  return {
+    total: num(record.total),
+    last30Days: num(record.last_30_days),
+    averageRating: optional(record.average_rating),
+    satisfiedPercent: optional(record.satisfied_percent),
+    distribution: [
+      num(distribution['1']),
+      num(distribution['2']),
+      num(distribution['3']),
+      num(distribution['4']),
+      num(distribution['5']),
+    ],
+    daily: daily.map((row) => {
+      const item = row as Record<string, unknown>
+      return { day: String(item.day ?? ''), count: num(item.count) }
+    }),
+    lastResponseAt:
+      typeof record.last_response_at === 'string'
+        ? record.last_response_at
+        : null,
+  }
+}
+
 function mapPublicFeedbackForm(data: unknown): PublicFeedbackForm | null {
   if (!data || typeof data !== 'object') {
     return null
