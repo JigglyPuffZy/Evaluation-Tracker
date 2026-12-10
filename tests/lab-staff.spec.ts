@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { surveyDatabase, save, validResponse } from './csf-fixtures'
 import { saveLab, validLabResponse } from './lab-fixtures'
+import { RATING_FIELD_KEYS, type EvaluationRow } from '../src/types/evaluation'
 
 test('staff can configure the laboratory survey, view separate results and retain lab-only answers when pausing a link', async ({
   page,
@@ -62,6 +63,7 @@ test('staff can configure the laboratory survey, view separate results and retai
     let deletions = 0
     let missingCount = false
     let failResponses = false
+    let evaluations: EvaluationRow[] = []
     await page.context().route('**/*', async (route) => {
       const request = route.request()
       const url = new URL(request.url())
@@ -125,7 +127,7 @@ test('staff can configure the laboratory survey, view separate results and retai
                       'select id, submitted_at, response from public.lab_responses',
                     )
                   ).rows
-                : table === 'csf_responses' ? (await db.query('select id, feedback_form_id, submitted_at, response from public.csf_responses')).rows : [],
+                : table === 'csf_responses' ? (await db.query('select id, feedback_form_id, submitted_at, response from public.csf_responses')).rows : evaluations,
           })
         }
         return route.fulfill({ json: [] })
@@ -247,6 +249,11 @@ test('staff can configure the laboratory survey, view separate results and retai
     await page.getByRole('button', { name: /December 1, 2026.*1 response/ }).click()
     await page.locator('summary').filter({ hasText: 'Office respondent' }).click()
     await expect(page.getByText('Purpose of visit', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Print CSF', exact: true }).click()
+    let preview = page.getByRole('dialog', { name: 'Print CSF', exact: true })
+    await expect(preview.locator('input').first()).toHaveValue('Office respondent')
+    await preview.getByRole('button', { name: 'Close preview' }).click()
+    await expect(preview).not.toBeVisible()
     await page.getByRole('button', { name: 'Back to daily folders' }).click()
     await expect(page.getByRole('button', { name: /December 1, 2026.*1 response/ })).toBeVisible()
     await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'ISO 17025', exact: true }).click()
@@ -255,6 +262,11 @@ test('staff can configure the laboratory survey, view separate results and retai
     await page.getByRole('button', { name: /December 2, 2026.*1 response/ }).click()
     await page.locator('summary').filter({ hasText: 'Anonymous' }).click()
     await expect(page.getByText('Quality — importance', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Print CSF', exact: true }).click()
+    preview = page.getByRole('dialog', { name: 'Print CSF', exact: true })
+    await expect(preview.getByText('Quality — importance', { exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(preview).not.toBeVisible()
     await expect(page.getByText('Office respondent', { exact: true })).toHaveCount(0)
     await page.setViewportSize({ width: 375, height: 812 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -268,6 +280,40 @@ test('staff can configure the laboratory survey, view separate results and retai
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.getByRole('button', { name: 'Back to daily folders' }).click()
     await page.screenshot({ path: test.info().outputPath('iso-daily-folders.png'), fullPage: true })
+    evaluations = [{
+      id: 'print-evaluation', evaluator_name: 'Office respondent', contact_number: '',
+      speaker: 'Test speaker', training_title: 'Print test training', venue: 'Test venue', training_date: '2026-12-02',
+      areas_for_improvement: 'More practical exercises', future_suggestions: 'Advanced training',
+      ...Object.fromEntries(RATING_FIELD_KEYS.map((key) => [key, 4])),
+    } as EvaluationRow]
+    await db.query("update public.feedback_forms set training_title='Print test training'")
+    await page.goto('/programs/Print%20test%20training')
+    await page.getByRole('button', { name: /Office respondent/ }).click()
+    await page.getByRole('button', { name: 'Print evaluation', exact: true }).click()
+    const evaluationPreview = page.getByRole('dialog', { name: 'Print evaluation', exact: true })
+    await expect(evaluationPreview.getByLabel('Name (Optional):', { exact: true })).toHaveValue('Office respondent')
+    await expect(evaluationPreview.getByText('Print test training', { exact: true })).toBeVisible()
+    await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printCalled = 'yes' } })
+    await evaluationPreview.getByRole('button', { name: 'Print / Save as PDF' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-print-called', 'yes')
+    await page.emulateMedia({ media: 'print' })
+    await expect(page.locator('#root')).toBeHidden()
+    await expect(evaluationPreview.locator('.csf-paper')).toBeVisible()
+    await expect(evaluationPreview.getByRole('button', { name: 'Close preview' })).toBeHidden()
+    await page.screenshot({ path: test.info().outputPath('completed-evaluation-print.png'), fullPage: true })
+    await page.emulateMedia({ media: 'screen' })
+    await evaluationPreview.getByRole('button', { name: 'Close preview' }).click()
+    await page.getByRole('button', { name: 'Print CSF', exact: true }).click()
+    const csfPreview = page.getByRole('dialog', { name: 'Print CSF', exact: true })
+    await expect(csfPreview.locator('input').first()).toHaveValue('Office respondent')
+    await page.emulateMedia({ media: 'print' })
+    await expect(page.locator('#root')).toBeHidden()
+    await expect(csfPreview.locator('.csf-paper')).toBeVisible()
+    await page.screenshot({ path: test.info().outputPath('completed-csf-print.png'), fullPage: true })
+    await page.emulateMedia({ media: 'screen' })
+    await page.keyboard.press('Escape')
+    await expect(csfPreview).not.toBeVisible()
+    await expect(page.getByRole('button', { name: 'Print CSF', exact: true })).toBeVisible()
   } finally {
     await db.close()
   }

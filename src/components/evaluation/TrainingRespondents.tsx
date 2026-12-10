@@ -3,6 +3,7 @@ import type { TrainingCsfResponse } from '../../lib/feedbackFormDb'
 import { getRowOverallAverage } from '../../lib/evaluationRow'
 import { PublicCsfWizard } from '../feedback/PublicCsfWizard'
 import { PublicEvaluationWizard } from '../feedback/PublicEvaluationWizard'
+import { ResponsePrintButton } from '../feedback/ResponsePrintButton'
 import type { PublicFeedbackForm } from '../../types/feedbackForm'
 import type { EvaluationRow } from '../../types/evaluation'
 
@@ -165,6 +166,13 @@ export function TrainingRespondents({
                   <div className="respondent-col">
                     <p className="respondent-col-title">Training evaluation</p>
                     {item.evaluation ? (
+                      <div className="mb-3">
+                        <ResponsePrintButton title="Print evaluation">
+                          <PublicEvaluationWizard form={asForm('training_evaluation', trainingTitle, item.evaluation)} initial={item.evaluation} readOnly />
+                        </ResponsePrintButton>
+                      </div>
+                    ) : null}
+                    {item.evaluation ? (
                       <div className="respondent-form">
                         <PublicEvaluationWizard
                           form={asForm('training_evaluation', trainingTitle, item.evaluation)}
@@ -178,6 +186,13 @@ export function TrainingRespondents({
                   </div>
                   <div className="respondent-col">
                     <p className="respondent-col-title">Customer satisfaction (CSF)</p>
+                    {item.csf ? (
+                      <div className="mb-3">
+                        <ResponsePrintButton title="Print CSF">
+                          <PublicCsfWizard form={asForm('csf', trainingTitle, item.evaluation, item.csf.response.responseDate)} initial={item.csf.response} readOnly />
+                        </ResponsePrintButton>
+                      </div>
+                    ) : null}
                     {item.csf ? (
                       <div className="respondent-form">
                         <PublicCsfWizard

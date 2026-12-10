@@ -5,6 +5,8 @@ import { Section } from '../components/ui/Section'
 import { fetchIsoResponses, submissionDay, type IsoResponse } from '../lib/isoResponses'
 import { CSF_CC1_OPTIONS, CSF_CC2_OPTIONS, CSF_CC3_OPTIONS, CSF_SQD_STATEMENTS } from '../types/csfForm'
 import { LAB_CRITERIA } from '../lib/labSurvey'
+import { ResponsePrintButton } from '../components/feedback/ResponsePrintButton'
+import { CsfPaperForm } from '../components/feedback/CsfPaperForm'
 
 const buttonClass = 'rounded-xl border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-accent'
 const dateLabel = (day: string) => day === 'unknown' ? 'Submission date unavailable' : new Date(`${day}T12:00:00+08:00`).toLocaleDateString('en-PH', {
@@ -68,7 +70,21 @@ export function IsoResponsesPage() {
                 <span className="font-semibold">{row.response.name || 'Anonymous'}</span>
                 <span className="ml-3 text-sm text-muted">{submittedTime(row.submitted_at)}</span>
                 <span className="mt-1 block text-sm text-muted">{row.survey === 'iso9001' ? row.response.officeUnit || 'Office not recorded' : row.response.companyName || row.response.laboratory}</span>
-              </summary><ResponseDetails row={row} /></details>
+              </summary>
+                <div className="mt-4">
+                  <ResponsePrintButton title="Print CSF">
+                    {row.survey === 'iso9001' ? (
+                      <CsfPaperForm form={{ id: row.feedback_form_id ?? 'view', slug: 'view', formType: 'csf', trainingTitle: 'Customer Satisfaction Feedback', trainingDate: row.response.responseDate, venue: '', welcomeMessage: '', sectionConfig: {} }} initial={row.response} readOnly />
+                    ) : (
+                      <article className="p-5">
+                        <h1 className="text-xl font-bold">{row.response.surveyTitle || 'Customer Satisfaction Feedback'}</h1>
+                        <p>ISO 17025 · {row.response.name || 'Anonymous'} · {submittedTime(row.submitted_at)}</p>
+                        <ResponseDetails row={row} />
+                      </article>
+                    )}
+                  </ResponsePrintButton>
+                </div>
+                <ResponseDetails row={row} /></details>
             </li>)}</ul>
           )}
         </Section>
