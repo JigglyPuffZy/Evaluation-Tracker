@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { DashboardFilters, type DashboardFilter } from '../components/dashboard/DashboardFilters'
 import { DashboardHero } from '../components/dashboard/DashboardHero'
 import { DashboardTrainingTile } from '../components/dashboard/DashboardTrainingTile'
+import { ReportsOverview } from '../components/dashboard/ReportsOverview'
 import { FeaturesHelpPanel } from '../components/dashboard/FeaturesHelpPanel'
 import { MergeTrainingsPanel } from '../components/evaluation/MergeTrainingsPanel'
 import { ImportEvaluationsSection } from '../components/evaluation/ImportEvaluationsSection'
@@ -60,6 +61,8 @@ export function DashboardPage() {
         isLoading={isLoading}
         sourceLabel={sourceLabel}
       />
+
+      <ReportsOverview />
 
       <FeaturesHelpPanel />
 
