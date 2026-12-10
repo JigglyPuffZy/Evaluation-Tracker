@@ -4,6 +4,7 @@ import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Section } from '../components/ui/Section'
 import { QrDialog } from '../components/feedback/QrDialog'
+import { FormPrintButton } from '../components/feedback/FormPrintButton'
 import { CsfSurveySettings } from '../components/feedback/CsfSurveySettings'
 import { LabSurveySettingsEditor } from '../components/feedback/LabSurveySettingsEditor'
 import { combinedLink, TrainingLinksPanel } from '../components/feedback/TrainingLinksPanel'
@@ -315,6 +316,7 @@ export function FeedbackFormsPage() {
                     <Button variant="secondary" size="sm" onClick={() => setQrGroup(group)}>
                       QR code
                     </Button>
+                    <FormPrintButton title={group.title} forms={group.forms} evaluations={filterRowsByTrainingTitle(rows, group.title)} />
                     <a
                       href={primaryLink(group)}
                       target="_blank"
@@ -348,26 +350,6 @@ export function FeedbackFormsPage() {
                   <details className="mt-3 text-xs text-muted">
                     <summary className="cursor-pointer select-none">More</summary>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {group.evaluation ? (
-                        <a
-                          href={`${buildPublicFormUrl(group.evaluation.slug)}?print=1`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex h-8 items-center rounded-lg border border-line bg-card px-3 font-semibold text-ink"
-                        >
-                          Print evaluation
-                        </a>
-                      ) : null}
-                      {group.csf ? (
-                        <a
-                          href={`${buildPublicFormUrl(group.csf.slug)}?print=1`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex h-8 items-center rounded-lg border border-line bg-card px-3 font-semibold text-ink"
-                        >
-                          Print CSF
-                        </a>
-                      ) : null}
                       <Button variant="secondary" size="sm" onClick={() => handleEdit(group)}>
                         Edit details
                       </Button>
